@@ -10,9 +10,9 @@
 [![Platform](https://img.shields.io/badge/platform-x86__64%20%7C%20ARM64-lightgrey)]()
 [![Sim](https://img.shields.io/badge/sim-MuJoCo%20%7C%20Isaac%20Gym-orange)]()
 
-<img width="1080" height="1621" alt="9a94af3d32b33d288ef84b5a40f02a5a" src="https://github.com/user-attachments/assets/fddedc2b-c017-497f-a6b9-1ea5db6569d9" />
+<img width="270" height="405.25" alt="9a94af3d32b33d288ef84b5a40f02a5a" src="https://github.com/user-attachments/assets/fddedc2b-c017-497f-a6b9-1ea5db6569d9" />
 
-</table><img width="2484" height="3320" alt="未命名的设计 (1)" src="https://github.com/user-attachments/assets/3eed887f-bb00-4480-901d-78323895ada9" />
+</table><img width="270" height="405.25" alt="未命名的设计 (1)" src="https://github.com/user-attachments/assets/3eed887f-bb00-4480-901d-78323895ada9" />
 
 
 ## 最新版本 v2.0.0
