@@ -2,6 +2,9 @@
 
 青龙 Nano 是一款采用无刷电机直驱的小型双足机器人，双腿共 10 个自由度。仓库提供机械图纸、物料清单、电气资料及运动控制软件，可用于强化学习步态仿真、实机部署和二次开发。
 
+<img width="270" alt="青龙 Nano 机器人照片 1" src="https://github.com/user-attachments/assets/fddedc2b-c017-497f-a6b9-1ea5db6569d9" />
+<img width="270" alt="青龙 Nano 机器人照片 2" src="https://github.com/user-attachments/assets/3eed887f-bb00-4480-901d-78323895ada9" />
+
 [哔哩哔哩演示视频](https://www.bilibili.com/video/BV1FRZoY1ExW/) · [全部发布版本](https://github.com/loongOpen/NanoLoong-Bipedal/releases)
 
 | 版本 | 适用场景 | 入口 |
