@@ -1,0 +1,28 @@
+[Unit]
+Description=Tinker autostart (hardware -> nav -> control, gated on motors online)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/odroid/yz_test_new
+Environment=HOME=/home/odroid
+# 不靠 sleep：起 hardware 后，轮询它的日志，等到两通道电机全部在线(CH0 5/5 CH1 5/5)才起 nav；
+# 60s 内等不到就 abort —— 缺电机/没就绪时绝不启动 control。
+ExecStartPre=/bin/bash -c ': > /home/odroid/log_hw.txt; \
+  /home/odroid/yz_test_new/hardware_1 >>/home/odroid/log_hw.txt 2>&1 & \
+  for i in $(seq 1 120); do \
+    grep -q "CH0 5/5 CH1 5/5" /home/odroid/log_hw.txt && { \
+      /home/odroid/yz_test_new/navigation_1 >>/home/odroid/log_nav.txt 2>&1 & \
+      sleep 1; exit 0; }; \
+    sleep 0.5; \
+  done; \
+  echo "ABORT: motors not all online within 60s"; exit 1'
+ExecStart=/home/odroid/yz_test_new/control_1
+StandardOutput=append:/home/odroid/log_ctrl.txt
+StandardError=append:/home/odroid/log_ctrl.txt
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

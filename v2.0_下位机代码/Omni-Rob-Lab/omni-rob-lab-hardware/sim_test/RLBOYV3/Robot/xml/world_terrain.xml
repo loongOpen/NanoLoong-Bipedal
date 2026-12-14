@@ -1,0 +1,124 @@
+<mujoco>
+	<include file="scene.xml"/>
+	<include file="dependencies.xml"/>
+
+	<worldbody>
+		<include file="tinker.xml" />
+
+														<!-- ============ 渐进式训练地形 ============ -->
+		<!-- 地板面 z = -0.505, 机器人沿+X方向行走 -->
+
+		<!-- 1. 轻微起伏地面: 2cm 高的小缓坡, 坡度 < 3° -->
+		<geom name="bump_01" type="box" pos="2.0 0.0 -0.495" size="0.3 1.2 0.01"
+		      quat="0.9986 0.0 -0.0523 0.0" rgba="0.75 0.7 0.65 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+		<geom name="bump_02" type="box" pos="3.0 0.0 -0.495" size="0.3 1.2 0.01"
+		      quat="0.9986 0.0 0.0523 0.0" rgba="0.75 0.7 0.65 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+
+		<!-- 2. 极低矮障碍物: 高度 1.5cm, 间距 1m, 单体窄 -->
+		<geom name="low_obstacle_01" type="box" pos="4.5 0.0 -0.488" size="0.04 0.4 0.008"
+		      rgba="0.6 0.6 0.6 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+		<geom name="low_obstacle_02" type="box" pos="6.0 0.0 -0.488" size="0.04 0.4 0.008"
+		      rgba="0.6 0.6 0.6 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+		<geom name="low_obstacle_03" type="box" pos="7.5 0.0 -0.488" size="0.04 0.4 0.008"
+		      rgba="0.6 0.6 0.6 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+
+		<!-- 3. 缓坡: ~4°, 长度 1m, 过渡平滑 -->
+		<geom name="gentle_ramp_up" type="box" pos="9.5 0.0 -0.490" size="0.5 1.2 0.025"
+		      quat="0.9994 0.0 -0.0349 0.0" rgba="0.7 0.65 0.6 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+		<geom name="gentle_ramp_down" type="box" pos="10.6 0.0 -0.490" size="0.5 1.2 0.025"
+		      quat="0.9994 0.0 0.0349 0.0" rgba="0.7 0.65 0.6 1"
+		      friction="1.0 0.005 0.0001"
+		      solref="0.004 1"
+		      solimp="0.95 0.99 0.001"/>
+	</worldbody>
+	
+ 	<actuator>      
+		<motor name="J_L0"  joint="J_L0"   gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+		<motor name="J_L1"  joint="J_L1"  gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_L2"  joint="J_L2" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_L3"  joint="J_L3"  gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_L4"  joint="J_L4" gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+		<motor name="J_L5_ankel"  joint="J_L5_ankel" gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+		
+		<motor name="J_R0"  joint="J_R0"   gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+		<motor name="J_R1"  joint="J_R1"  gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_R2"  joint="J_R2" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_R3"  joint="J_R3"  gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="J_R4"  joint="J_R4" gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+		<motor name="J_R5_ankel"  joint="J_R5_ankel" gear="1" ctrllimited="true" ctrlrange="-12 12"/>
+    </actuator>
+
+    <sensor>
+    	<!--pos-->
+		<actuatorpos name='J_L0p'   actuator='J_L0'  user='13'/>
+		<actuatorpos name='J_L1p'  actuator='J_L1' user='13'/>
+		<actuatorpos name='J_L2p' actuator='J_L2'user='13'/>
+		<actuatorpos name='J_L3p'  actuator='J_L3' user='13'/>
+		<actuatorpos name='J_L4p' actuator='J_L4'user='13'/>
+		<actuatorpos name='J_L5p' actuator='J_L5_ankel'user='13'/>
+		
+		<actuatorpos name='J_R0p'   actuator='J_R0'  user='13'/>
+		<actuatorpos name='J_R1p'  actuator='J_R1' user='13'/>
+		<actuatorpos name='J_R2p' actuator='J_R2'user='13'/>
+		<actuatorpos name='J_R3p'  actuator='J_R3' user='13'/>
+		<actuatorpos name='J_R4p' actuator='J_R4'user='13'/>
+		<actuatorpos name='J_R5p' actuator='J_R5_ankel'user='13'/>
+		
+		<!--vel-->
+		<actuatorvel name='J_L0v'   actuator='J_L0'  user='13'/>
+		<actuatorvel name='J_L1v'  actuator='J_L1' user='13'/>
+		<actuatorvel name='J_L2v' actuator='J_L2'user='13'/>
+		<actuatorvel name='J_L3v'  actuator='J_L3' user='13'/>
+		<actuatorvel name='J_L4v' actuator='J_L4'user='13'/>
+		<actuatorvel name='J_L5v' actuator='J_L5_ankel'user='13'/>
+		
+		<actuatorvel name='J_R0v'   actuator='J_R0'  user='13'/>
+		<actuatorvel name='J_R1v'  actuator='J_R1' user='13'/>
+		<actuatorvel name='J_R2v' actuator='J_R2'user='13'/>
+		<actuatorvel name='J_R3v'  actuator='J_R3' user='13'/>
+		<actuatorvel name='J_R4v' actuator='J_R4'user='13'/>
+		<actuatorvel name='J_R5v' actuator='J_R5_ankel'user='13'/>
+		
+		<!--frc-->
+		<actuatorfrc name='J_L0f'   actuator='J_L0'  user='13' noise='1e-3'/>
+		<actuatorfrc name='J_L1f'  actuator='J_L1' user='13' noise='1e-3'/>
+		<actuatorfrc name='J_L2f' actuator='J_L2'user='13' noise='1e-3'/>
+		<actuatorfrc name='J_L3f'  actuator='J_L3' user='13' noise='1e-3'/>
+		<actuatorfrc name='J_L4f' actuator='J_L4'user='13' noise='1e-3'/>
+		<actuatorfrc name='J_L5f' actuator='J_L5_ankel'user='13' noise='1e-3'/>
+		
+		<actuatorfrc name='J_R0f'   actuator='J_R0'  user='13' noise='1e-3'/>
+		<actuatorfrc name='J_R1f'  actuator='J_R1' user='13' noise='1e-3'/>
+		<actuatorfrc name='J_R2f' actuator='J_R2'user='13' noise='1e-3'/>
+		<actuatorfrc name='J_R3f'  actuator='J_R3' user='13' noise='1e-3'/>
+		<actuatorfrc name='J_R4f' actuator='J_R4'user='13' noise='1e-3'/>
+		<actuatorfrc name='J_R5f' actuator='J_R5_ankel'user='13' noise='1e-3'/>
+
+        <framequat     name='orientation' objtype='site' noise='0.001' objname='imu'/>
+        <framepos      name='position' objtype='site' noise='0.001' objname='imu'/>
+        <gyro          name='angular-velocity'    site='imu' noise='0.005' cutoff='34.9'/>
+        <velocimeter   name='linear-velocity'     site='imu' noise='0.001' cutoff='30'/>
+        <accelerometer name='linear-acceleration' site='imu' noise='0.005' cutoff='157'/>
+        <magnetometer  name='magnetometer'        site='imu'/>
+		<gyro name="imu_gyro" site="imu" noise="0.0" />
+   		<accelerometer name="imu_acc" site="imu" />
+    </sensor>
+</mujoco>

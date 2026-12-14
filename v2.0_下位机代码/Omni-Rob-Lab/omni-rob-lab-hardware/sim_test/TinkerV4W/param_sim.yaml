@@ -1,0 +1,19 @@
+# param_sim.yaml — MuJoCo 仿真配置 (TinkerV4W / Tinker-SDU 轮足, 10DOF: 8 腿关节 + 2 驱动轮)
+# 与 param_gait.yaml 同级目录加载
+
+sim_param:
+  # MJCF 模型文件路径 (相对于可执行文件所在目录)
+  xml_path: 'sim_test/TinkerV4W/Robot/xmls/tinker_v4w.xml'
+
+  # 是否打开 MuJoCo 可视化窗口 (0=无头, 1=viewer)
+  viewer: 1
+
+  # 仿真步长 (s), 应与控制周期匹配
+  dt: 0.002
+
+  # 实时倍率: 1=与真实时间同步, 0=不限速(尽可能快)
+  real_time_factor: 1
+
+  # 机器人初始基座高度 (m): 初始化与悬挂模式锁定的基座高度
+  # 未配置时回退到 robot_config.h 的 INIT_HEIGHT
+  init_height: 0.33

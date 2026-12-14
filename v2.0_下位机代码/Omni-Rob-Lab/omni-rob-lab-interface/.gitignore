@@ -1,0 +1,14 @@
+build_arm/
+build_sim/
+build-clang/
+build/
+cmake-build-*/
+CMakeLists.txt.user
+.idea/
+.vscode/
+*.swp
+*.o
+*.so
+*.a
+*.elf
+.DS_Store

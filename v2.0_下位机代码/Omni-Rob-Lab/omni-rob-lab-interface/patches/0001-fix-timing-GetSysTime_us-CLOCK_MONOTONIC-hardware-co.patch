@@ -1,0 +1,38 @@
+From 717d6cfdbc14b4e4a26794bf44f171bfbb94892b Mon Sep 17 00:00:00 2001
+From: PeiHaonan <906301687@qq.com>
+Date: Tue, 24 Nov 2026 21:42:24 +0800
+Subject: [PATCH] =?UTF-8?q?fix(timing):=20GetSysTime=5Fus=20=E8=AE=A1?=
+ =?UTF-8?q?=E6=97=B6=E5=9F=BA=E5=87=86=E6=94=B9=E4=B8=BA=20CLOCK=5FMONOTON?=
+ =?UTF-8?q?IC=EF=BC=8C=E4=B8=8E=20hardware/control=20=E5=AF=B9=E9=BD=90?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+系统墙钟会被校时/网络同步步进跳变，与 hardware/control 同源问题。改为单调钟后
+recorder 的 sys_dt / 采样节奏计时不再受校时影响。返回值仍截断为 uint32_t(us)，
+Get_Cycle_T 回绕兜底逻辑不变。
+---
+ src/sys_timer.cpp | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/src/sys_timer.cpp b/src/sys_timer.cpp
+index 403bd90..b80eecf 100644
+--- a/src/sys_timer.cpp
++++ b/src/sys_timer.cpp
+@@ -18,8 +18,11 @@ uint32_t GetSysTime_us(void)
+ {
+ 	register uint32_t ms;
+ 	uint32_t value;
+-	gettimeofday(&tv, NULL);
+-	ms = tv.tv_sec * 1000000 + tv.tv_usec; 
++	struct timespec ts_mono;
++	/* 治本：计时基准由墙钟(gettimeofday/CLOCK_REALTIME)改为 CLOCK_MONOTONIC。
++	   与 hardware/control 保持一致，避免系统校时步进跳变影响 sys_dt / 录制节奏计时。 */
++	clock_gettime(CLOCK_MONOTONIC, &ts_mono);
++	ms = ts_mono.tv_sec * 1000000 + ts_mono.tv_nsec / 1000; 
+ 	value = ms;
+ 	return value;
+ }
+-- 
+2.34.1
+

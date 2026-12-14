@@ -1,0 +1,23 @@
+# stm32_imu,weixue_imu, hip_imu
+# 0           1          2         
+system_param:
+  imu_usb_enable: 2 
+  imu_set_att: [0, 0, 0]
+  att_bias: [0, 0, 0]
+  gyro_bias: [0, 0, 0]
+
+  audio_usb_enable: 0
+  rc_usb_enable: 2
+
+  robot_id: 99
+  cpu_bind_num: 3
+
+
+mems_param:
+  imu_usb_enable: 2
+  imu_set_att: [0, 0, 0]
+  att_bias: [0, 0, 0]
+  gyro_bias: [0, 0, 0]
+
+  audio_usb_enable: 0
+  rc_usb_enable: 2 

@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="TinyArm_new">
+  <!-- <mujoco>
+        <compiler 
+        meshdir="../meshes/" 
+        balanceinertia="true" 
+        discardvisual="false" />
+  </mujoco> -->
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="3.8623E-05 0.028623 -8.8984E-06"
+        rpy="0 0 0" />
+      <mass
+        value="0.8162" />
+      <inertia
+        ixx="0.0002025"
+        ixy="-2.7232E-08"
+        ixz="6.7461E-07"
+        iyy="0.00034915"
+        iyz="1.2182E-08"
+        izz="0.0002265" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/base_link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/base_link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="L1_Link">
+    <inertial>
+      <origin
+        xyz="0.0013519 -0.046341 0.0001093"
+        rpy="0 0 0" />
+      <mass
+        value="1.0288" />
+      <inertia
+        ixx="0.00056406"
+        ixy="-2.6958E-05"
+        ixz="-1.6297E-07"
+        iyy="0.00036727"
+        iyz="1.2006E-07"
+        izz="0.00043018" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L1_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L1_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J1"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="L1_Link" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.97"
+      upper="2.97"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L2_Link">
+    <inertial>
+      <origin
+        xyz="8.0956E-05 -1.0174E-05 -0.03663"
+        rpy="0 0 0" />
+      <mass
+        value="0.4394" />
+      <inertia
+        ixx="0.00059902"
+        ixy="-4.5096E-07"
+        ixz="0.00010483"
+        iyy="0.0005287"
+        iyz="-5.6971E-07"
+        izz="0.00036821" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L2_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L2_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J2"
+    type="revolute">
+    <origin
+      xyz="0 -0.0553 0"
+      rpy="0 0 0" />
+    <parent
+      link="L1_Link" />
+    <child
+      link="L2_Link" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-0.087"
+      upper="3.23"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L3_Link">
+    <inertial>
+      <origin
+        xyz="-0.002076 -0.00049383 -0.10573"
+        rpy="0 0 0" />
+      <mass
+        value="1.4144" />
+      <inertia
+        ixx="0.0028671"
+        ixy="3.3368E-06"
+        ixz="4.6796E-05"
+        iyy="0.002623"
+        iyz="-0.00020318"
+        izz="0.00060976" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L3_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L3_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J3"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.0707"
+      rpy="0 0 0" />
+    <parent
+      link="L2_Link" />
+    <child
+      link="L3_Link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-2.97"
+      upper="2.97"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L4_Link">
+    <inertial>
+      <origin
+        xyz="-0.0016311 -0.00071569 -0.064733"
+        rpy="0 0 0" />
+      <mass
+        value="0.9342" />
+      <inertia
+        ixx="0.0015612"
+        ixy="-8.2258E-06"
+        ixz="1.659E-06"
+        iyy="0.0014079"
+        iyz="0.00027907"
+        izz="0.00065378" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L4_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L4_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J4"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.1893"
+      rpy="0 0 0" />
+    <parent
+      link="L3_Link" />
+    <child
+      link="L4_Link" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="0"
+      upper="2.36"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L5_Link">
+    <inertial>
+      <origin
+        xyz="6.4435E-05 0.018203 -0.025902"
+        rpy="0 0 0" />
+      <mass
+        value="0.1686" />
+      <inertia
+        ixx="0.00017814"
+        ixy="-6.6854E-11"
+        ixz="-2.3145E-09"
+        iyy="0.00015817"
+        iyz="-4.4337E-05"
+        izz="0.00011662" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L5_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L5_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J5"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.1373"
+      rpy="0 0 0" />
+    <parent
+      link="L4_Link" />
+    <child
+      link="L5_Link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-2.97"
+      upper="2.97"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L6_Link">
+    <inertial>
+      <origin
+        xyz="0.0023164 0.0016587 -0.030817"
+        rpy="0 0 0" />
+      <mass
+        value="0.9354" />
+      <inertia
+        ixx="0.00071862"
+        ixy="-8.6073E-06"
+        ixz="-5.6258E-05"
+        iyy="0.00071893"
+        iyz="6.1682E-05"
+        izz="0.00035846" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L6_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L6_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J6"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.0607"
+      rpy="0 0 0" />
+    <parent
+      link="L5_Link" />
+    <child
+      link="L6_Link" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-1.4"
+      upper="1.4"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="L7_Link">
+    <inertial>
+      <origin
+        xyz="0.080627 0.0029715 -0.10414"
+        rpy="0 0 0" />
+      <mass
+        value="0.949" />
+      <inertia
+        ixx="0.00083648"
+        ixy="-1.8075E-06"
+        ixz="-0.00010198"
+        iyy="0.00068442"
+        iyz="-5.2341E-07"
+        izz="0.00088066" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L7_Link.stl" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TinyArm_new/meshes/L7_Link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J7"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.062"
+      rpy="0 0 0" />
+    <parent
+      link="L6_Link" />
+    <child
+      link="L7_Link" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-1.4"
+      upper="1.4"
+      effort="0"
+      velocity="0" />
+  </joint>
+</robot>

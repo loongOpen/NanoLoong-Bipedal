@@ -1,0 +1,6 @@
+CompileFlags:
+  CompilationDatabase: build-clang
+Diagnostics:
+  Suppress:
+    - '*'
+  UnusedIncludes: None

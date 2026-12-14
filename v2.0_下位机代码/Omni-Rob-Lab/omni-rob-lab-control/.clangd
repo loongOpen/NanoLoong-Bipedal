@@ -1,0 +1,9 @@
+CompileFlags:
+  CompilationDatabase: build_arm
+  Add:
+    - -Wno-unused-variable
+    - -Wno-unknown-pragmas
+Diagnostics:
+  Suppress:
+    - '*'
+  UnusedIncludes: None

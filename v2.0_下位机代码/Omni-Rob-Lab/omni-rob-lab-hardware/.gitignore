@@ -1,0 +1,49 @@
+# Build artifacts
+build/*
+!build/stack_chk_stub.c
+build-clang/
+build_sim/
+build_arm/
+**/build/
+
+# Compiled objects
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+
+# IDE / Editor
+.codemap/
+.cache/
+CMakeLists.txt.user
+*.user
+.vscode/
+
+# CMake generated
+compile_commands.json
+CMakeCache.txt
+cmake_install.cmake
+*.ninja
+.ninja_*
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# MuJoCo log
+MUJOCO_LOG.TXT
+
+# Backup files
+*.bak
+*~
+
+# Python
+__pycache__/
+*.pyc
+
+# Export logs
+export.log
+
+# 原始机器人模型压缩包（meshes 已解压入库到 sim_test/<ROBOT>/Robot/meshes，不重复存储）
+source/

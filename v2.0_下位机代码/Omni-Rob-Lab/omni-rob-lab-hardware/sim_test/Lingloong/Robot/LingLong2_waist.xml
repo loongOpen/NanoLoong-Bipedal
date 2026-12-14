@@ -1,0 +1,300 @@
+<!--
+  LingLong2 (waist variant) - Full-size humanoid, 14 DOF
+  Legs (12 DOF): hip_pitch → hip_roll → hip_yaw → knee → ankle_pitch → ankle_roll
+  Waist (2 DOF): waist_yaw_joint → waist_pitch_joint
+  Fixed: head (2), arms (14) — included for inertia, not controlled.
+  Converted from URDF, with freejoint, sensors, capsule collisions, and foot sites.
+-->
+<mujoco model="linglong2">
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+
+  <option timestep="0.002" impratio="5"/>
+
+  <default>
+    <default class="linglong2">
+      <joint damping="0.04" frictionloss="0.05" armature="0.005"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom group="3" type="capsule" rgba="0.2 0.6 0.2 0.3" contype="1" conaffinity="1"
+          condim="3" friction="1.5 0.02 0.01"
+          solref="0.01 1" solimp="0.9 0.95 0.001"/>
+        <default class="foot_capsule">
+          <geom type="capsule" size="0.02"/>
+        </default>
+      </default>
+      <site group="5" rgba="1 0 0 1"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="white" rgba="1 1 1 1"/>
+
+    <mesh name="base_link"               file="base_link.STL"/>
+    <!-- Left leg -->
+    <mesh name="left_hip_pitch_link"     file="left_hip_pitch_link.STL"/>
+    <mesh name="left_hip_roll_link"      file="left_hip_roll_link.STL"/>
+    <mesh name="left_hip_yaw_link"       file="left_hip_yaw_link.STL"/>
+    <mesh name="left_knee_link"          file="left_knee_link.STL"/>
+    <mesh name="left_ankle_pitch_link"   file="left_ankle_pitch_link.STL"/>
+    <mesh name="left_ankle_roll_link"    file="left_ankle_roll_link.STL"/>
+    <!-- Right leg -->
+    <mesh name="right_hip_pitch_link"    file="right_hip_pitch_link.STL"/>
+    <mesh name="right_hip_roll_link"     file="right_hip_roll_link.STL"/>
+    <mesh name="right_hip_yaw_link"      file="right_hip_yaw_link.STL"/>
+    <mesh name="right_knee_link"         file="right_knee_link.STL"/>
+    <mesh name="right_ankle_pitch_link"  file="right_ankle_pitch_link.STL"/>
+    <mesh name="right_ankle_roll_link"   file="right_ankle_roll_link.STL"/>
+    <!-- Waist -->
+    <mesh name="waist_yaw_link"          file="waist_yaw_link.STL"/>
+    <mesh name="waist_pitch_link"        file="waist_pitch_link.STL"/>
+    <!-- Head -->
+    <mesh name="head_yaw_link"           file="head_yaw_link.STL"/>
+    <mesh name="head_pitch_link"         file="head_pitch_link.STL"/>
+    <!-- Left arm -->
+    <mesh name="left_shoulder_pitch_link"  file="left_shoulder_pitch_link.STL"/>
+    <mesh name="left_shoulder_roll_link"   file="left_shoulder_roll_link.STL"/>
+    <mesh name="left_shoulder_yaw_link"    file="left_shoulder_yaw_link.STL"/>
+    <mesh name="left_elbow_link"           file="left_elbow_link.STL"/>
+    <mesh name="left_wrist_roll_link"      file="left_wrist_roll_link.STL"/>
+    <mesh name="left_wrist_pitch_link"     file="left_wrist_pitch_link.STL"/>
+    <mesh name="left_wrist_yaw_link"       file="left_wrist_yaw_link.STL"/>
+    <!-- Right arm -->
+    <mesh name="right_shoulder_pitch_link" file="right_shoulder_pitch_link.STL"/>
+    <mesh name="right_shoulder_roll_link"  file="right_shoulder_roll_link.STL"/>
+    <mesh name="right_shoulder_yaw_link"   file="right_shoulder_yaw_link.STL"/>
+    <mesh name="right_elbow_link"          file="right_elbow_link.STL"/>
+    <mesh name="right_wrist_roll_link"     file="right_wrist_roll_link.STL"/>
+    <mesh name="right_wrist_pitch_link"    file="right_wrist_pitch_link.STL"/>
+    <mesh name="right_wrist_yaw_link"      file="right_wrist_yaw_link.STL"/>
+  </asset>
+
+  <sensor>
+    <framequat name="orientation" objtype="site" noise="0.001" objname="imu"/>
+    <gyro name="angular-velocity" site="imu" noise="0.005"/>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+  </sensor>
+
+  <worldbody>
+    <body name="base_link" pos="0 0 0.99" childclass="linglong2">
+      <freejoint name="trunk_freejoint"/>
+      <inertial pos="0.000240 -0.000016 -0.089289" mass="6.406737"
+        fullinertia="0.086881 0.011904 0.087380 -0.000002 -0.000030 -0.000004"/>
+      <site name="imu" size="0.01" pos="0 0 0"/>
+      <geom class="visual" material="white" mesh="base_link"/>
+
+      <!-- ======================== LEFT LEG ======================== -->
+      <body name="left_hip_pitch_link" pos="0 0.1138 -0.0925">
+        <inertial pos="-0.086806 0.011277 -0.000299" mass="2.118621"
+          fullinertia="0.005584 0.008365 0.008599 -0.001856 -0.000033 -0.000014"/>
+        <joint name="left_hip_pitch" axis="0 1 0" range="-2.758 0.873"/>
+        <geom class="visual" material="white" mesh="left_hip_pitch_link"/>
+
+        <body name="left_hip_roll_link" pos="0 0 0">
+          <inertial pos="-0.046210 0.000009 -0.090900" mass="2.102846"
+            fullinertia="0.010169 0.017640 0.013339 -0.000008 0.006090 0.000006"/>
+          <joint name="left_hip_roll" axis="1 0 0" range="-0.5 0.5"/>
+          <geom class="visual" material="white" mesh="left_hip_roll_link"/>
+
+          <body name="left_hip_yaw_link" pos="0 0 0">
+            <inertial pos="0.004294 -0.006559 -0.313266" mass="3.532287"
+              fullinertia="0.029430 0.030194 0.007765 0.000031 -0.000337 -0.000615"/>
+            <joint name="left_hip_yaw" axis="0 0 1" range="-0.5 0.5"/>
+            <geom class="visual" material="white" mesh="left_hip_yaw_link"/>
+
+            <body name="link_left_knee_link" pos="0 0 -0.3823">
+              <inertial pos="0.002595 -0.000878 -0.180857" mass="4.123105"
+                fullinertia="0.045283 0.046565 0.007604 -0.000014 0.000105 0.002315"/>
+              <joint name="left_knee" axis="0 1 0" range="-0.175 1.902"/>
+              <geom class="visual" material="white" mesh="left_knee_link"/>
+
+              <body name="left_ankle_pitch_link" pos="0 0 -0.42">
+                <inertial pos="-0.000216 0 0" mass="0.139668"
+                  fullinertia="0.000029 0.000031 0.000056 0 0 0"/>
+                <joint name="left_ankle_pitch" axis="0 1 0" range="-0.803 0.602"/>
+                <geom class="visual" material="white" mesh="left_ankle_pitch_link"/>
+
+                <body name="left_ankle_roll_link" pos="0 0 0">
+                  <inertial pos="0.008646 0.000045 -0.044395" mass="1.103013"
+                    fullinertia="0.001000 0.006049 0.006380 -0.000002 0.000285 0"/>
+                  <joint name="left_ankle_roll" axis="1 0 0" range="-0.524 0.524"/>
+                  <geom class="visual" material="white" mesh="left_ankle_roll_link"/>
+                  <geom name="left_foot_collision" class="collision" type="mesh"
+                    mesh="left_ankle_roll_link"/>
+                  <site name="left_foot" pos="0.02 0 -0.09"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ======================== RIGHT LEG ======================== -->
+      <body name="right_hip_pitch_link" pos="0 -0.1138 -0.0925">
+        <inertial pos="-0.086806 -0.011277 -0.000299" mass="2.118621"
+          fullinertia="0.005584 0.008365 0.008599 0.001856 -0.000033 0.000014"/>
+        <joint name="right_hip_pitch" axis="0 1 0" range="-2.758 0.873"/>
+        <geom class="visual" material="white" mesh="right_hip_pitch_link"/>
+
+        <body name="right_hip_roll_link" pos="0 0 0">
+          <inertial pos="-0.046210 0.000009 -0.090900" mass="2.102846"
+            fullinertia="0.010169 0.017640 0.013339 -0.000008 0.006090 0.000006"/>
+          <joint name="right_hip_roll" axis="1 0 0" range="-0.5 0.5"/>
+          <geom class="visual" material="white" mesh="right_hip_roll_link"/>
+
+          <body name="right_hip_yaw_link" pos="0 0 0">
+            <inertial pos="0.004294 0.006559 -0.313266" mass="3.532287"
+              fullinertia="0.029430 0.030194 0.007765 -0.000031 -0.000337 0.000615"/>
+            <joint name="right_hip_yaw" axis="0 0 1" range="-0.5 0.5"/>
+            <geom class="visual" material="white" mesh="right_hip_yaw_link"/>
+
+            <body name="link_right_knee_link" pos="0 0 -0.3823">
+              <inertial pos="0.002595 0.000878 -0.180857" mass="4.123105"
+                fullinertia="0.045283 0.046565 0.007604 0.000014 0.000105 -0.002315"/>
+              <joint name="right_knee" axis="0 1 0" range="-0.175 1.902"/>
+              <geom class="visual" material="white" mesh="right_knee_link"/>
+
+              <body name="right_ankle_pitch_link" pos="0 0 -0.42">
+                <inertial pos="-0.000216 0 0" mass="0.139668"
+                  fullinertia="0.000029 0.000031 0.000056 0 0 0"/>
+                <joint name="right_ankle_pitch" axis="0 1 0" range="-0.803 0.602"/>
+                <geom class="visual" material="white" mesh="right_ankle_pitch_link"/>
+
+                <body name="link_right_ankle_roll_link" pos="0 0 0">
+                  <inertial pos="0.008646 -0.000045 -0.044395" mass="1.103013"
+                    fullinertia="0.001000 0.006049 0.006380 0.000002 0.000285 0"/>
+                  <joint name="right_ankle_roll" axis="1 0 0" range="-0.524 0.524"/>
+                  <geom class="visual" material="white" mesh="right_ankle_roll_link"/>
+                  <geom name="right_foot_collision" class="collision" type="mesh"
+                    mesh="right_ankle_roll_link"/>
+                  <site name="right_foot" pos="0.02 0 -0.09"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ======================== WAIST → UPPER BODY ======================== -->
+      <body name="waist_yaw_link" pos="0 0 0.0708">
+        <inertial pos="0.000093 0.001874 -0.005879" mass="1.607636"
+          fullinertia="0.002944 0.003558 0.002871 0.000001 0.000010 -0.000014"/>
+        <joint name="waist_yaw_joint" axis="0 0 1" range="-2.618 2.618"/>
+        <geom class="visual" material="white" mesh="waist_yaw_link"/>
+
+        <body name="waist_pitch_link" pos="0 0 0">
+          <inertial pos="-0.018183 0.004349 0.215567" mass="14.295562"
+            fullinertia="0.243448 0.210991 0.125562 -0.004949 -0.003611 0.005941"/>
+          <joint name="waist_pitch_joint" axis="0 1 0" range="-0.524 0.524"/>
+          <geom class="visual" material="white" mesh="waist_pitch_link"/>
+
+          <!-- ---- Head (fixed) ---- -->
+          <body name="head_yaw_link" pos="0 0 0.47609">
+            <inertial pos="0.000068 0.001906 -0.001646" mass="0.425427"
+              fullinertia="0.000110 0.000090 0.000092 0 0 0"/>
+            <geom class="visual" material="white" mesh="head_yaw_link"/>
+
+            <body name="head_pitch_link" pos="0 0 0">
+              <inertial pos="0.013128 0.000316 0.100168" mass="0.959359"
+                fullinertia="0.004783 0.006450 0.003969 0.000005 0.000803 0.000018"/>
+              <geom class="visual" material="white" mesh="head_pitch_link"/>
+            </body>
+          </body>
+
+          <!-- ---- Left arm (fixed) ---- -->
+          <body name="left_shoulder_pitch_link" pos="0 0.21175 0.32804">
+            <inertial pos="-0.005683 -0.007852 0.000072" mass="1.132325"
+              fullinertia="0.001061 0.000750 0.001050 -0.000024 -0.000003 -0.000009"/>
+            <geom class="visual" material="white" mesh="left_shoulder_pitch_link"/>
+
+            <body name="left_shoulder_roll_link" pos="0 0 0">
+              <inertial pos="-0.001957 0 -0.059713" mass="0.893031"
+                fullinertia="0.001633 0.002027 0.001096 0 0.000056 0"/>
+              <geom class="visual" material="white" mesh="left_shoulder_roll_link"/>
+
+              <body name="left_shoulder_yaw_link" pos="0 0 0">
+                <inertial pos="-0.004186 -0.002151 -0.223430" mass="0.958875"
+                  fullinertia="0.003446 0.003452 0.000721 0.000002 0.000167 -0.000073"/>
+                <geom class="visual" material="white" mesh="left_shoulder_yaw_link"/>
+
+                <body name="left_elbow_link" pos="5e-05 0 -0.26" quat="0.7071 0 0.7071 0">
+                  <inertial pos="0.042253 -0.001579 -0.003042" mass="0.422895"
+                    fullinertia="0.000644 0.000847 0.001098 -0.000002 0.000004 0.000003"/>
+                  <geom class="visual" material="white" mesh="left_elbow_link"/>
+
+                  <body name="left_wrist_roll_link" pos="0.198 0 0">
+                    <inertial pos="-0.054086 -0.001143 0.000030" mass="0.699632"
+                      fullinertia="0.000681 0.000952 0.001133 0.000016 0 0"/>
+                    <geom class="visual" material="white" mesh="left_wrist_roll_link"/>
+
+                    <body name="left_wrist_pitch_link" pos="0 0 0">
+                      <inertial pos="0.030943 -0.000730 0.001059" mass="0.975584"
+                        fullinertia="0.000582 0.001433 0.001431 -0.000027 -0.000019 -0.000001"/>
+                      <geom class="visual" material="white" mesh="left_wrist_pitch_link"/>
+
+                      <body name="left_wrist_yaw_link" pos="0.062 0 0">
+                        <inertial pos="0.016171 0.000001 0.001559" mass="0.191947"
+                          fullinertia="0.000273 0.000363 0.000248 0 -0.000001 0"/>
+                        <geom class="visual" material="white" mesh="left_wrist_yaw_link"/>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+
+          <!-- ---- Right arm (fixed) ---- -->
+          <body name="right_shoulder_pitch_link" pos="0 -0.21175 0.32804">
+            <inertial pos="-0.005683 0.007852 0.000072" mass="1.132325"
+              fullinertia="0.001061 0.000750 0.001050 0.000024 -0.000003 0.000009"/>
+            <geom class="visual" material="white" mesh="right_shoulder_pitch_link"/>
+
+            <body name="right_shoulder_roll_link" pos="0 0 0">
+              <inertial pos="-0.001957 0 -0.059713" mass="0.893031"
+                fullinertia="0.001633 0.002027 0.001096 0 0.000056 0"/>
+              <geom class="visual" material="white" mesh="right_shoulder_roll_link"/>
+
+              <body name="right_shoulder_yaw_link" pos="0 0 0">
+                <inertial pos="-0.004186 0.002151 -0.223430" mass="0.958875"
+                  fullinertia="0.003446 0.003452 0.000721 -0.000002 0.000167 0.000073"/>
+                <geom class="visual" material="white" mesh="right_shoulder_yaw_link"/>
+
+                <body name="right_elbow_link" pos="0 0 -0.26" quat="0.7071 0 0.7071 0">
+                  <inertial pos="0.042253 0.001579 -0.003042" mass="0.422895"
+                    fullinertia="0.000644 0.000847 0.001098 0.000002 0.000004 -0.000003"/>
+                  <geom class="visual" material="white" mesh="right_elbow_link"/>
+
+                  <body name="right_wrist_roll_link" pos="0.198 0 0">
+                    <inertial pos="-0.054086 0.001143 0.000030" mass="0.699632"
+                      fullinertia="0.000681 0.000952 0.001133 -0.000016 0 0"/>
+                    <geom class="visual" material="white" mesh="right_wrist_roll_link"/>
+
+                    <body name="right_wrist_pitch_link" pos="0 0 0">
+                      <inertial pos="0.030943 0.000730 0.001059" mass="0.975584"
+                        fullinertia="0.000582 0.001433 0.001431 0.000027 -0.000019 0.000001"/>
+                      <geom class="visual" material="white" mesh="right_wrist_pitch_link"/>
+
+                      <body name="right_wrist_yaw_link" pos="0.062 0 0">
+                        <inertial pos="0.016171 0.000001 0.001559" mass="0.191947"
+                          fullinertia="0.000273 0.000363 0.000248 0 -0.000001 0"/>
+                        <geom class="visual" material="white" mesh="right_wrist_yaw_link"/>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Actuators are managed by linglong2_constants.py via BuiltinPositionActuatorCfg -->
+</mujoco>

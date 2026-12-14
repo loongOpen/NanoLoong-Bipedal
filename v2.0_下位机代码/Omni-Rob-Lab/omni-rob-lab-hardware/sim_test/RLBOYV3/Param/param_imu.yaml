@@ -1,0 +1,12 @@
+# param_imu.yaml — 仿真模式 stub（无真实 IMU / 遥控 / 音频）
+system_param:
+  imu_usb_enable: 0
+  imu_baudrate: 115200
+  audio_usb_enable: 0
+  rc_usb_enable: 0
+  cpu_bind_num: 0
+  robot_id: 0
+
+mems_param:
+  att_bias:  [0.0, 0.0, 0.0]
+  gyro_bias: [0.0, 0.0, 0.0]

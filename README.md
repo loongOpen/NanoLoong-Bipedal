@@ -1,280 +1,90 @@
-# NanoLoong-Bipedal · 青龙 Nano v2.0
+# NanoLoong-Bipedal · 青龙 Nano
 
-> 60cm 级全无刷双足机器人：整机机械结构 + 硬件电气 + 三层软件栈，支持 x86_64 MuJoCo 仿真与 ARM64 实机双模式，零硬件成本即可复现双足 RL 步态控制全流程。
+青龙 Nano 是一款采用无刷电机直驱的小型双足机器人，双腿共 10 个自由度。仓库提供机械图纸、物料清单、电气资料及运动控制软件，可用于强化学习步态仿真、实机部署和二次开发。
 
-> 最新版本（2026.12）—— [📦 NanoLoong v2.0.0 ](https://github.com/loongOpen/NanoLoong-Bipedal/releases/tag/v2.0.0) · [⬇️ 下载完整资料包]
+[哔哩哔哩演示视频](https://www.bilibili.com/video/BV1FRZoY1ExW/) · [全部发布版本](https://github.com/loongOpen/NanoLoong-Bipedal/releases)
 
+| 版本 | 适用场景 | 入口 |
+| --- | --- | --- |
+| **v2.0** | 按新图纸装配，使用 Omni-Rob-Lab 做 MuJoCo 仿真或部署 ARM64 程序 | [v2.0 资料与使用指南](#v20-资料与使用指南) |
+| **v1.0** | 复现原版 Tinker 工程，使用 OmniBotCtrl 训练或运行已有策略，查阅原版固件和遥控器资料 | [v1.0 原版资料与使用指南](#v10-原版资料与使用指南) |
 
-[![Release](https://img.shields.io/github/v/release/loongOpen/NanoLoong-Bipedal?label=release&color=red)](https://github.com/loongOpen/NanoLoong-Bipedal/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-x86__64%20%7C%20ARM64-lightgrey)]()
-[![Sim](https://img.shields.io/badge/sim-MuJoCo%20%7C%20Isaac%20Gym-orange)]()
+## v2.0 资料与使用指南
 
-<img width="270" height="405.25" alt="9a94af3d32b33d288ef84b5a40f02a5a" src="https://github.com/user-attachments/assets/fddedc2b-c017-497f-a6b9-1ea5db6569d9" />
+[Release v2.0.0](https://github.com/loongOpen/NanoLoong-Bipedal/releases/tag/v2.0.0) · [下载 v2.0.0 资料包](https://github.com/loongOpen/NanoLoong-Bipedal/releases/download/v2.0.0/NanoLoong_v2.0.0.zip)
 
-</table><img width="270" height="405.25" alt="未命名的设计 (1)" src="https://github.com/user-attachments/assets/3eed887f-bb00-4480-901d-78323895ada9" />
+### 仓库目录
 
-
-## 最新版本 v2.0.0
-
-> **2026-12 发布** · [📦 Release 详情](https://github.com/loongOpen/NanoLoong-Bipedal/releases/tag/v2.0.0) · [⬇️ 下载完整资料包](https://github.com/loongOpen/NanoLoong-Bipedal/releases/download/v2.0.0/NanoLoong_v2.0.0.zip)（357 MB） · [全部版本](https://github.com/loongOpen/NanoLoong-Bipedal/releases)
-
-开源内容包含青龙 Nano v2.0 的整机机械结构、硬件电气原理与三层软件栈。
-
-| 发布项    | 内容                           | 位置                                        |
-| ------ | ---------------------------- | ----------------------------------------- |
-| 整机机械结构 | STEP 总装、URDF、切割件、3D 打印件、机加工件 | `OmniBotSeries/`                          |
-| 硬件电气原理 | 主控板与遥控器板卡原理图、PCB             | `OmniBotHub/PCB`、`OmniBotTele/PCB`        |
-| 运动控制层  | 训练、sim2sim、策略导出全链路           | `OmniBotCtrl/`                            |
-| 硬件抽象层  | 板上 Linux 程序 + STM32 固件       | `OmniBotHub/`                             |
-| 上位接口层  | OCU 遥控上位机与参数                 | `OmniBotHmi/`                             |
-| 双运行模式  | x86_64 MuJoCo 仿真 / ARM64 实机  | `policy_x64_cpu.so`、`policy_arm64_cpu.so` |
-
-**资产校验**
-
-```
-NanoLoong_v2.0.0.zip
-sha256: 096957f1f0d7f5559b97e6c06c05981a66470b30cb55779d10462af295188280
-size:   357 MB
-```
-
-
-> ⚠️ 机械 / 电气大文件只随 Release 资产分发，`git clone` 拿不到完整资料。需要实物复刻请下载上面的 zip。
-
-**历史版本**
-
-- **v1.0.0**（2025-04-05）：首个公开版本，放出两组训练好的策略与真机演示视频。[查看](https://github.com/loongOpen/NanoLoong-Bipedal/releases)
-
----
-
----
-
-## 目录
-
-- [项目简介](#项目简介)
-- [仓库结构](#仓库结构)
-- [快速开始](#快速开始)
-  - [路线 A：纯仿真（零硬件，x86_64）](#路线-a纯仿真零硬件x86_64)
-  - [路线 B：实机部署（ARM64）](#路线-b实机部署arm64)
-  - [路线 C：训练自己的策略](#路线-c训练自己的策略)
-- [硬件资料](#硬件资料)
-- [遥控器与上位机](#遥控器与上位机)
-- [已知问题与注意事项](#已知问题与注意事项)
-- [技术文档](#技术文档)
-- [许可证](#许可证)
-- [致谢](#致谢)
-
----
-
-## 项目简介
-
-NanoLoong（青龙 Nano）是一台身高 60cm 的高性能双足机器人，整机采用无刷电机直驱，运行强化学习步态策略，整机成本控制在 1.5 万元人民币以内。项目开源了从机械结构、电气原理到运动控制算法的完整链路，目标是让开发者**不买硬件也能把双足 RL 全流程跑通**，买硬件也能照着图纸复刻一台。
-
-| 项目 | 参数 |
+| 目录 | 内容 |
 | --- | --- |
-| 身高 | 60 cm |
-| 关节数 | 10（双足，每腿 5 DOF） |
-| 执行器 | 全无刷电机 |
-| 控制频率 | 策略 100 Hz / 底层 1 kHz |
-| 整机成本 | < ¥15,000 |
-| 仿真 | MuJoCo（sim2sim）、Isaac Gym（训练） |
-| 部署 | x86_64 CPU / ARM64 CPU（TVM 编译 `.so`） |
+| [v2.0_BOM表](v2.0_BOM表/) | 整机 EBOM，用物料号查找对应工程图 |
+| [v2.0_三维模型](v2.0_三维模型/) | 39 个结构件的 STEP 模型和配套 PDF 工程图 |
+| [v2.0_硬件接线图](v2.0_硬件接线图/) | 整机电气原理和连接关系 |
+| [v2.0_硬件电路板开源资料](v2.0_硬件电路板开源资料/) | 24V 电源板制板文件、XT302 转接资料 |
+| [v2.0_下位机代码](v2.0_下位机代码/) | Omni-Rob-Lab 运动控制、硬件抽象和通信接口工程 |
+| [v2.0_稳定版本](v2.0_稳定版本/) | `omni_nano_weixue` ARM64 程序、策略、参数及部署文件 |
+| [v2.0_使用说明及技术文档](v2.0_使用说明及技术文档/) | 仿真、实机部署、软件架构和硬件资料说明 |
 
-<!-- TODO(维护者)：补充额定扭矩、电池、续航、通信总线（CAN/UDP/LCM）等实测参数 -->
+### 软件工程
 
-### 术语对照
-
-| 名称 | 含义 |
+| 工程 | 职责 |
 | --- | --- |
-| NanoLoong / 青龙 Nano | 本仓库对应的机器人产品名 |
-| Tinker / Tinker V2 | 该机型在技术文档与 B 站视频中的项目名 |
-| `TinkerV2_URDF` | 仿真与实机共用的 10 自由度模型 |
-| `tinymal` / `taitan` / `go2` | `resources/` 内附带的其它机型模型，供算法对照复用，非本机 |
+| [omni-rob-lab-control](v2.0_下位机代码/Omni-Rob-Lab/omni-rob-lab-control/) | 推理 ONNX 步态策略、维护步态状态机、生成关节指令 |
+| [omni-rob-lab-hardware](v2.0_下位机代码/Omni-Rob-Lab/omni-rob-lab-hardware/) | 接入电机和传感器，或以 MuJoCo 提供仿真反馈 |
+| [omni-rob-lab-interface](v2.0_下位机代码/Omni-Rob-Lab/omni-rob-lab-interface/) | 在 UDP 与共享内存之间转发遥控和上位机数据 |
 
+### 快速开始（x86_64 仿真）
 
+在 Ubuntu 20.04 或 22.04 的 x86_64 桌面环境准备 GCC、CMake、Python 和 MuJoCo。下面沿用使用指南中的 **Mini 示例配置** 验证 Omni-Rob-Lab 的仿真流程。两个终端均从仓库根目录开始。
 
----
-
-## 仓库结构
-
-```
-NanoLoong-Bipedal/
-├── OmniBotCtrl/          # 运动控制层：训练、sim2sim、策略导出
-│   └── OmniBotCtrl/
-│       ├── train.py            # Isaac Gym 训练入口
-│       ├── play.py             # 仿真回放 + 导出 modelt.pt / model_jitt.pt
-│       ├── sim2sim_tinker.py   # MuJoCo sim2sim（Tinker / TinkerV2）
-│       ├── sim2sim_tinymal.py  # MuJoCo sim2sim（tinymal）
-│       ├── sim2sim_taitan.py   # MuJoCo sim2sim（taitan）
-│       ├── pt2onnx.py          # PyTorch → ONNX
-│       ├── pt2tvm.py           # PyTorch → TVM → policy_*.so
-│       ├── policy_x64_cpu.so   # x86_64 仿真用策略库
-│       ├── policy_arm64_cpu.so # ARM64 实机用策略库
-│       ├── global_config.py    # ⚠️ 机型 / 步态 / 模型路径配置
-│       ├── update1.sh          # ⚠️ 部署脚本（含硬编码 IP 与密码）
-│       ├── algorithm/          # PPO / NP3O
-│       ├── configs/            # 各机型 stand / trot 配置
-│       ├── envs/               # 环境定义
-│       ├── modules/            # Actor-Critic / Transformer / 状态估计
-│       ├── runner/             # 约束策略训练循环
-│       ├── resources/          # URDF + MuJoCo XML（tinker / TinkerV2 / tinymal / taitan / go2）
-│       ├── sim2sim_lcm/        # C++ LCM/UDP 桥接（实机通信）
-│       └── back_sim2sim/       # LCM / UDP 版 sim2sim 脚本
-├── OmniBotHub/           # 硬件抽象层：板上 Linux 程序 + STM32 固件 + 主板 PCB
-│   ├── Linux/            # control_task2 / navigation_task2 / release / 参数下载脚本
-│   ├── Stm32/            # 关节与传感器固件
-│   └── PCB/              # 主控板原理图与 PCB
-├── OmniBotHmi/           # 上位接口：OCU 遥控上位机 + 参数
-├── OmniBotTele/          # 遥控器：ESP32 / STM32 / PCB / 外壳
-├── OmniBotSeries/        # 机械结构：STEP 总装、URDF、切割、打印、机加工
-├── Home_Image/           # README 用图片与演示视频
-└── LICENSE               # Apache-2.0
-```
-
-三层软件的职责边界：
-
-| 层 | 目录 | 跑在哪 | 负责什么 |
-| --- | --- | --- | --- |
-| 运动控制 | `OmniBotCtrl` | PC / 板载 ARM | 策略推理、观测组装、PD 控制 |
-| 硬件抽象 | `OmniBotHub` | 板载 Linux + STM32 | 关节 CAN 收发、IMU 读取、状态上报 |
-| 上位接口 | `OmniBotHmi` | 手机 / PC | 遥控指令下发、状态可视化、参数配置 |
-
----
-
-## 快速开始
-
-三条路线按需选择，**第一次接触建议只走路线 A**，不碰硬件就能看到机器人走起来。
-
-### 路线 A：纯仿真（零硬件，x86_64）
-
-**环境要求**：Ubuntu 20.04+ / x86_64 / Python 3.8 / 无需 GPU。
+终端 1 启动 MuJoCo 硬件仿真。
 
 ```bash
-# 1. 获取代码（只跑仿真，git clone 即可）
-git clone https://github.com/loongOpen/NanoLoong-Bipedal.git
-cd NanoLoong-Bipedal/OmniBotCtrl/OmniBotCtrl
+cd v2.0_下位机代码/Omni-Rob-Lab/omni-rob-lab-hardware
+bash run_sim.sh --robot=Mini
+```
 
-# 2. 安装依赖
-conda create -n nanoloong python=3.8 -y && conda activate nanoloong
-pip install torch numpy scipy tqdm mujoco mujoco_viewer
+终端 2 编译并运行对应的控制程序。
 
-# 3. 直接跑（仓库内已带 modelt.pt 与 .so）
+```bash
+cd v2.0_下位机代码/Omni-Rob-Lab/omni-rob-lab-control
+bash build.sh --sim --robot=Mini
+bash run_sim.sh Mini
+```
+
+仿真依赖、可选 UDP 接口、机型切换及故障排查见 [使用指南](v2.0_使用说明及技术文档/使用指南.md)。
+
+### 实机部署与技术文档
+
+- **部署** · 从 [ARM64 稳定版](v2.0_稳定版本/omni_nano_weixue/) 查看程序、`Param/`、`Model_LAB/` 和 `deploy/`，按[使用指南](v2.0_使用说明及技术文档/使用指南.md)核对系统环境、机型参数和启动顺序。
+- **硬件** · [硬件资料说明](v2.0_使用说明及技术文档/硬件资料说明.md)介绍工程图与 EBOM 的对应关系，并列出 EBOM 与接线图之间的选型差异。
+- **软件** · [技术文档](v2.0_使用说明及技术文档/技术文档.md)介绍三进程架构、共享内存、策略接口和参数体系。
+- **版本说明** · [资料包概览](v2.0_使用说明及技术文档/资料包概览.md)汇总支持机型、更新记录和常见问题。
+
+## v1.0 原版资料与使用指南
+
+原版保留 OmniBot 工程及其目录命名，根目录以 `v1.0_` 标记。
+
+| 目录 | 内容 |
+| --- | --- |
+| [v1.0_OmniBotCtrl](v1.0_OmniBotCtrl/OmniBotCtrl/) | Isaac Gym 训练、MuJoCo sim2sim、已有策略和导出脚本 |
+| [v1.0_OmniBotHub](v1.0_OmniBotHub/) | 下位机 Linux 程序、STM32 固件和主控板 PCB |
+| [v1.0_OmniBotHmi](v1.0_OmniBotHmi/) | OCU 上位机、参数和标定资料 |
+| [v1.0_OmniBotTele](v1.0_OmniBotTele/) | 遥控器固件、PCB 和外壳 |
+| [v1.0_OmniBotSeries](v1.0_OmniBotSeries/) | 原版结构件、总装模型和 URDF |
+| [v1.0_Home_Image](v1.0_Home_Image/) | 原版图片和演示视频 |
+
+### 运行原版 Tinker 仿真
+
+在 x86_64 环境中使用 Python 3.8，并按原工程文档安装依赖。进入仓库根目录后，可用随仓库提供的 `modelt.pt` 启动仿真。
+
+```bash
+cd v1.0_OmniBotCtrl/OmniBotCtrl
 python sim2sim_tinker.py --load_model ./modelt.pt
 ```
 
-带起伏地形的仿真：
-
-```bash
-python sim2sim_tinker.py --load_model ./modelt.pt --terrain
-```
-
-**默认行为**：策略 100 Hz 推理（`dt=0.001`，`decimation=20`），PD 参数 `kp=15 / kd=0.5`，力矩上限 `20 N·m`，前进速度由 `global_config.py` 的 `SPD_X` 控制。
-
-> 想改前进速度 / 转向：编辑 `global_config.py` 里的 `SPD_X`、`SPD_Y`、`SPD_YAW`，无需重新训练。
-
-### 路线 B：实机部署（ARM64）
-
-**环境要求**：板载计算单元（ARM64 Linux，默认用户名 `nvidia`）/ 已完成 `OmniBotHub` 固件烧录 / 与上位机同一网段。
-
-```bash
-# 1. 编译 LCM/UDP 桥接
-cd OmniBotCtrl/OmniBotCtrl/sim2sim_lcm
-mkdir -p build && cd build
-cmake .. && make -j
-
-# 2. 修改部署脚本（重要，见下方注意事项）
-cd ../..
-vim update1.sh   # 改 remote_host / remote_user / remote_path / password
-
-# 3. 一键部署并启动
-./update1.sh
-```
-
-`update1.sh` 会把 `modelt.pt`、`model_jitt.pt` 传到板上，并在板上 `build/` 目录执行 `./udp_publisher_tinker`。
-
-> ⚠️ 仓库里的 `update1.sh` 是作者本机脚本，写死了 `nvidia@192.168.1.146` 和密码 `1`。**部署前必须改成自己的板子 IP 与凭据**，否则脚本会连到不存在的机器。
-
-### 路线 C：训练自己的策略
-
-```bash
-# 1. 训练（需要 Isaac Gym + NVIDIA GPU）
-#    先在 global_config.py 中设置 ROBOT_SEL='Tinker'、GAIT_SEL='Trot'
-python train.py
-
-# 2. 回放并导出策略
-#    ⚠️ 先改 global_config.py 的 PLAY_DIR 指向自己的 checkpoint
-python play.py            # 产出 modelt.pt 与 model_jitt.pt
-
-# 3. 导出部署库
-python pt2tvm.py          # 产出 policy_x64_cpu.so / policy_arm64_cpu.so
-```
-
-训练依赖：Isaac Gym Preview 4、PyTorch 1.10+、`wandb`（可选，日志目录已内置）。
-
----
-
-## 硬件资料
-
-| 资料 | 位置 |
-| --- | --- |
-| 机械总装 STEP | `OmniBotSeries/TinkerV2_URDF_Head.STEP` |
-| 仿真/实机 URDF | `OmniBotSeries/URDF/TinkerV2_URDF/` |
-| 切割件 / 3D 打印件 / 机加工件 | `OmniBotSeries/切割`、`打印`、`机加工` |
-| 主控板原理图与 PCB | `OmniBotHub/PCB` |
-| 关节固件（STM32） | `OmniBotHub/Stm32` |
-| 遥控器全套 | `OmniBotTele`（ESP32 / STM32 / PCB / 外壳） |
-| BOM 清单 | 见[技术文档](#技术文档)中的 BOM 页 |
-
-
-**装配顺序建议**：机械总装 → 关节固件烧录 → 主控板通电自检 → IMU 标定 → 仿真对齐 → 上机试走。
-
----
-
-## 遥控器与上位机
-
-- **遥控器**：`OmniBotTele/` 提供 ESP32 + STM32 双方案硬件与固件，含外壳模型。
-- **上位机**：`OmniBotHmi/OCU_software` 为 OCU 遥控软件，`ocu_param.txt` 为默认参数，`imu1.JPG`、`robot.jpg` 为标定参考图。
-- **语音交互**：可加装小智 AI 模块接入大模型对话，参考 [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)。
-
----
-
-## 已知问题与注意事项
-
-1. **`global_config.py` 是必改项**。`PLAY_DIR` 目前是作者本机绝对路径（`/home/rx/Downloads/...`），不改会直接 `FileNotFoundError`。
-2. **`update1.sh` 含明文 IP 与密码**，仅作示例，请勿直接用于生产网络。
-3. **训练与仿真是两套环境**：`play.py` / `train.py` 依赖 Isaac Gym；`sim2sim_*.py` 依赖 MuJoCo。两者不要装在同一个环境里互相污染。
-4. **策略文件不是纯 JIT 模型**：`modelt.pt` 只含权重，必须 `torch.load`，不能 `torch.jit.load`。
-5. **仓库内混有构建产物**（`__pycache__`、`sim2sim_lcm/build/CMakeCache.txt`、`MUJOCO_LOG.TXT` 等），clone 后可按需清理。
-
----
-
-## 技术文档
-
-完整图文教程、BOM、装配指导、固件升级说明维护在飞书知识库：
-
-- 📘 [项目总览与构建指南](https://hcn64ij2s2xr.feishu.cn/wiki/AZJxwlvEpiWnRrkeBbGc21U9n7f)
-- 📐 [CAD / PCB / BOM](https://hcn64ij2s2xr.feishu.cn/wiki/DPWDwNWaZiGNvpkbRrGcBXCHn7d)
-- 🔧 [装配指导](https://hcn64ij2s2xr.feishu.cn/wiki/FqmXwnRYliwYFbkXCO7csSHWnfh)
-- 💻 [软件部署指南](https://hcn64ij2s2xr.feishu.cn/wiki/MJ25wew9PijvXlkIoH7cZ9e4nCh)
-- 🧠 [策略训练指南](https://hcn64ij2s2xr.feishu.cn/wiki/LJxZwgL1diHB8ykKU1acFnXknOf)
-
-<!-- TODO(维护者)：发版说明提到"使用说明和技术文档见 docs"，但仓库当前没有 docs/ 目录。
-     建议二选一：① 在仓库根目录补 docs/ 并让上面链接指向仓库内；② 把发版说明改成指向飞书。 -->
-
-**视频演示**：[B 站 · 青龙 Nano 详情介绍](https://www.bilibili.com/video/BV1FRZoY1ExW/)
-
----
+训练和回放入口分别为 `train.py` 和 `play.py`。按需查阅 [项目总览](https://hcn64ij2s2xr.feishu.cn/wiki/AZJxwlvEpiWnRrkeBbGc21U9n7f)、[CAD、PCB 与 BOM](https://hcn64ij2s2xr.feishu.cn/wiki/DPWDwNWaZiGNvpkbRrGcBXCHn7d)、[装配指导](https://hcn64ij2s2xr.feishu.cn/wiki/FqmXwnRYliwYFbkXCO7csSHWnfh)、[软件部署](https://hcn64ij2s2xr.feishu.cn/wiki/MJ25wew9PijvXlkIoH7cZ9e4nCh)和[策略训练指南](https://hcn64ij2s2xr.feishu.cn/wiki/LJxZwgL1diHB8ykKU1acFnXknOf)。
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE) 开源。商用请保留版权与许可声明。
-
-<!-- TODO(维护者)：如机械图纸或 PCB 另有授权条款（如 CC BY-NC-SA），请在此分项说明 -->
-
----
-
-## 致谢
-
-感谢 OpenLoong 开源社区、所有提交 Issue 与 PR 的开发者，以及在真机上反复踩坑验证的早期用户。
-
-如果这个项目对你有帮助，欢迎 Star ⭐ 与提交 PR。
+仓库采用 [Apache License 2.0](LICENSE)。v2.0 资料包附带[许可证副本](v2.0_使用说明及技术文档/LICENSE)，第三方组件遵循各自随附的许可证。

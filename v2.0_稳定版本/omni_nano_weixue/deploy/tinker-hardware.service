@@ -1,0 +1,14 @@
+[Unit]
+Description=Tinker hardware (CAN/IMU)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/odroid/yz_test_new
+ExecStart=/home/odroid/yz_test_new/hardware_1
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

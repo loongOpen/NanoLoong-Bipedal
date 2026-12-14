@@ -1,0 +1,37 @@
+# 构建产物
+build/
+build-clang/
+build_arm/
+build_sim_*/
+
+# IDE / 编辑器
+CMakeLists.txt.user
+compile_commands.json
+.codemap/
+.cache/
+.vs/
+qpOASES/.vs/
+
+# STL 网格模型 (110MB)
+rbdl_src/urdf/sonnieURDF/meshes/
+
+# x64 库 (仅 ARM64 交叉编译)
+loong_ctrl/third_party/lib_lin_x64/
+
+# 嵌套 git 仓库（本地保留，不跟踪）
+lcm/
+
+# lld 不支持 GNU ld 脚本，构建时从 .so.1.21.0 复制
+loong_ctrl/third_party/lib_lin_arm64/onnxruntime/libonnxruntime.so
+loong_ctrl/third_party/lib_lin_arm64/onnxruntime/libonnxruntime.so.1
+
+# 本地调试策略模型（只跟踪 policy.onnx / policy_all.onnx）
+sim_test/RLBOYV2/Onnx/policy1.onnx
+sim_test/RLBOYV2/Onnx/policy2.onnx
+sim_test/TinkerV3/Onnx/policy1.onnx
+sim_test/TinkerV3/Onnx/good.onnx
+
+# OS / 杂项
+*.pyc
+__pycache__/
+Thumbs.db

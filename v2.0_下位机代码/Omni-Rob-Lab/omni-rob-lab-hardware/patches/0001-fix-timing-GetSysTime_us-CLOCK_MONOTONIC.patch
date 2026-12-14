@@ -1,0 +1,45 @@
+From 59e9f42c4701e598616f3c61f02bf595fb9a31e9 Mon Sep 17 00:00:00 2001
+From: PeiHaonan <906301687@qq.com>
+Date: Tue, 24 Nov 2026 21:42:24 +0800
+Subject: [PATCH] =?UTF-8?q?fix(timing):=20GetSysTime=5Fus=20=E8=AE=A1?=
+ =?UTF-8?q?=E6=97=B6=E5=9F=BA=E5=87=86=E7=94=B1=E5=A2=99=E9=92=9F=E6=94=B9?=
+ =?UTF-8?q?=E4=B8=BA=20CLOCK=5FMONOTONIC?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+系统墙钟会被校时/网络同步步进跳变（真机实测单次 54~508s），使 Get_Cycle_T 计算出
+虚假的超长 rx_dt / sys_dt，进而误判电机掉线与共享内存超时，连锁触发保护断使能摔倒。
+改为 CLOCK_MONOTONIC 后从源头消除：真机验证墙钟再次步进 +54.7s 时 rx_dt 仍为 3.4ms，
+零 MOTOR_OFFLINE、零误保护；此前同类跳变会造成 12 通道同时「掉线」。
+
+返回值仍截断为 uint32_t(us)，Get_Cycle_T 的回绕兜底（NOW<=OLD 时沿用 DT_LAST）、
+所有超时阈值与保护/使能逻辑一律未改动。
+---
+ src/sys_timer.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/sys_timer.cpp b/src/sys_timer.cpp
+index f544eac..3da4b5e 100644
+--- a/src/sys_timer.cpp
++++ b/src/sys_timer.cpp
+@@ -18,8 +18,14 @@ uint32_t GetSysTime_us(void)
+ {
+ 	uint32_t ms;
+ 	uint32_t value;
+-	gettimeofday(&tv, NULL);
+-	ms = tv.tv_sec * 1000000 + tv.tv_usec; 
++	struct timespec ts_mono;
++	/* 治本：计时基准由墙钟(gettimeofday/CLOCK_REALTIME)改为 CLOCK_MONOTONIC。
++	   系统墙钟会被校时/网络同步步进跳变(实测单次可达上百秒)，使 Get_Cycle_T
++	   计算出虚假的超长 rx_dt / 循环 dt，进而误判电机掉线与共享内存超时并连锁
++	   触发保护断使能摔倒。单调钟不受校时影响，返回值仍截断为 uint32_t(us)，
++	   Get_Cycle_T 的回绕兜底(NOW<=OLD 时沿用 DT_LAST)行为保持不变。 */
++	clock_gettime(CLOCK_MONOTONIC, &ts_mono);
++	ms = ts_mono.tv_sec * 1000000 + ts_mono.tv_nsec / 1000; 
+ 	value = ms;
+ 	return value;
+ }
+-- 
+2.34.1
+

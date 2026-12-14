@@ -1,0 +1,17 @@
+[Unit]
+Description=Tinker control (RL/VMC) - 最后启动
+After=tinker-nav.service tinker-hardware.service
+Requires=tinker-hardware.service
+
+[Service]
+Type=simple
+User=odroid
+WorkingDirectory=/home/odroid/yz_test_new
+# nav 起来后再等一会儿才起 control（hardware->nav 之后再 +12s，和你手动 12+12 一致）
+ExecStartPre=/bin/sleep 12
+# 用登录 shell(-l) 复刻 odroid 手动登录环境；exec 让 control 成为主进程，systemd 直接跟踪它
+ExecStart=/bin/bash -lc 'cd /home/odroid/yz_test_new && exec ./control_1'
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,274 @@
+<!--
+  RL_BOYV2 - Bipedal humanoid robot, 10 DOF legs (no upper body).
+  Unified MJCF from URDF, with floating base, sensors, and collision geoms.
+-->
+<mujoco model="rl_boyv2">
+  <compiler angle="radian" meshdir="../meshes/" autolimits="true"/>
+  <option timestep="0.002" impratio="5"/>
+
+  <default>
+    <default class="rl_boyv2">
+      <joint damping="0.04" frictionloss="0.05" armature="0.005"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="contact">
+        <geom group="3" condim="3" contype="1" conaffinity="1"
+          friction="1.5 0.02 0.01"
+          solref="0.01 1" solimp="0.9 0.95 0.001"/>
+      </default>
+      <default class="terrain">
+        <!-- group=0: 与 floor 同级, 确保 viewer 默认显示
+             (MuJoCo 查看器 geomgroup 默认只开启 0/1/2 组,
+              若设为 3 会像碰撞体一样被隐藏, 导致"看不到地形") -->
+        <geom group="0" condim="3" contype="1" conaffinity="1"
+          friction="1.0 0.02 0.01"
+          solref="0.01 1" solimp="0.9 0.95 0.001"/>
+      </default>
+      <site group="5" rgba="1 0 0 1"/>
+    </default>
+  </default>
+
+  <asset>
+    <mesh name="base_link" file="base_link.STL"/>
+    <mesh name="L0_Link" file="L0_Link.STL"/>
+    <mesh name="L1_Link" file="L1_Link.STL"/>
+    <mesh name="L2_Link" file="L2_Link.STL"/>
+    <mesh name="L3_Link" file="L3_Link.STL"/>
+    <mesh name="L4_Link" file="L4_Link.STL"/>
+    <mesh name="R0_Link" file="R0_Link.STL"/>
+    <mesh name="R1_Link" file="R1_Link.STL"/>
+    <mesh name="R2_Link" file="R2_Link.STL"/>
+    <mesh name="R3_Link" file="R3_Link.STL"/>
+    <mesh name="R4_Link" file="R4_Link.STL"/>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0.1 0.2 0.3" rgb2="0.2 0.3 0.4"/>
+    <material name="grid" texture="grid" reflectance="0.1" texrepeat="1 1" texuniform="true"/>
+    <!-- Parkour terrain materials -->
+    <material name="ramp_mat" rgba="0.84 0.68 0.23 1" specular="0.08"/>
+    <material name="hurdle_mat" rgba="0.40 0.26 0.14 1" specular="0.04"/>
+    <material name="cross_slope_mat" rgba="0.84 0.68 0.23 1" specular="0.06"/>
+    <material name="sym_slope_mat" rgba="0.95 0.79 0.33 1" specular="0.07"/>
+  </asset>
+
+  <sensor>
+    <framequat name="orientation" objtype="site" objname="imu"/>
+    <gyro name="angular-velocity" site="imu" noise="0.005"/>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+  </sensor>
+
+  <worldbody>
+    <light directional="true" diffuse="0.6 0.6 0.6" pos="0 0 3" dir="0 0 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="-1 -1 1" dir="1 1 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="1 -1 1" dir="-1 1 -1"/>
+    <geom name="floor" size="0 0 0.05" type="plane" material="grid" condim="3" contype="1" conaffinity="1" friction="1.0 0.02 0.01"/>
+
+    <!-- ==================== Parkour Terrain ==================== -->
+    <!-- 参考 Lingloong Parkour 地形, 按 RLBOYV2 身高 (0.36m / 0.98m) 等比缩放, 缩放系数 k=0.4 -->
+    <body name="parkour" childclass="terrain">
+      <!-- 楼梯: 6级上台阶 + 平台 + 5级下台阶 -->
+      <!-- [暂时注释] 台阶地形 开始 (恢复时删除本行与下方结束行)
+      <geom name="stair_step_01" type="box" pos="0.54 0 0.03" size="0.06 0.48 0.03" material="ramp_mat"/>
+      <geom name="stair_step_02" type="box" pos="0.66 0 0.06" size="0.06 0.48 0.06" material="ramp_mat"/>
+      <geom name="stair_step_03" type="box" pos="0.78 0 0.09" size="0.06 0.48 0.09" material="ramp_mat"/>
+      <geom name="stair_step_04" type="box" pos="0.9 0 0.12" size="0.06 0.48 0.12" material="ramp_mat"/>
+      <geom name="stair_step_05" type="box" pos="1.02 0 0.15" size="0.06 0.48 0.15" material="ramp_mat"/>
+      <geom name="stair_step_06" type="box" pos="1.14 0 0.18" size="0.06 0.48 0.18" material="ramp_mat"/>
+      <geom name="stair_landing" type="box" pos="1.44 0 0.18" size="0.24 0.48 0.18" material="ramp_mat"/>
+      <geom name="stair_down_step_01" type="box" pos="1.74 0 0.15" size="0.06 0.48 0.15" material="ramp_mat"/>
+      <geom name="stair_down_step_02" type="box" pos="1.86 0 0.12" size="0.06 0.48 0.12" material="ramp_mat"/>
+      <geom name="stair_down_step_03" type="box" pos="1.98 0 0.09" size="0.06 0.48 0.09" material="ramp_mat"/>
+      <geom name="stair_down_step_04" type="box" pos="2.1 0 0.06" size="0.06 0.48 0.06" material="ramp_mat"/>
+      <geom name="stair_down_step_05" type="box" pos="2.22 0 0.03" size="0.06 0.48 0.03" material="ramp_mat"/>
+      [暂时注释] 台阶地形 结束 -->
+
+      <!-- 1) 连续斜坡: 15° , 两段起伏 -->
+      <geom name="obs1_ramp_up_01" type="box" pos="3.43 0 0.0521" size="0.3209 0.48 0.032" euler="0 -0.2617993878 0" material="ramp_mat"/>
+      <geom name="obs1_flat_01" type="box" pos="3.86 0 0.083" size="0.12 0.48 0.083" material="ramp_mat"/>
+      <geom name="obs1_ramp_down_01" type="box" pos="4.29 0 0.0521" size="0.3209 0.48 0.032" euler="0 0.2617993878 0" material="ramp_mat"/>
+      <geom name="obs1_ramp_up_02" type="box" pos="4.91 0 0.0521" size="0.3209 0.48 0.032" euler="0 -0.2617993878 0" material="ramp_mat"/>
+      <geom name="obs1_flat_02" type="box" pos="5.34 0 0.083" size="0.12 0.48 0.083" material="ramp_mat"/>
+      <geom name="obs1_ramp_down_02" type="box" pos="5.77 0 0.0521" size="0.3209 0.48 0.032" euler="0 0.2617993878 0" material="ramp_mat"/>
+
+      <!-- 5) 对称斜坡: 中间低两端高 -->
+      <geom name="obs5_front_tri_l01" type="box" pos="7.316 -0.615 0.1085" size="0.004 0.085 0.1085" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_l02" type="box" pos="7.316 -0.445 0.0775" size="0.004 0.085 0.0775" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_l03" type="box" pos="7.316 -0.275 0.0465" size="0.004 0.085 0.0465" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_l04" type="box" pos="7.316 -0.105 0.0155" size="0.004 0.085 0.0155" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_r01" type="box" pos="7.316 0.105 0.0155" size="0.004 0.085 0.0155" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_r02" type="box" pos="7.316 0.275 0.0465" size="0.004 0.085 0.0465" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_r03" type="box" pos="7.316 0.445 0.0775" size="0.004 0.085 0.0775" material="sym_slope_mat"/>
+      <geom name="obs5_front_tri_r04" type="box" pos="7.316 0.615 0.1085" size="0.004 0.085 0.1085" material="sym_slope_mat"/>
+      <geom name="obs5_sym_slope_left" type="box" pos="7.92 -0.3601 0.124" size="0.6 0.362 0.008" euler="-0.3496206550 0 0" material="sym_slope_mat"/>
+      <geom name="obs5_sym_slope_right" type="box" pos="7.92 0.3601 0.124" size="0.6 0.362 0.008" euler="0.3496206550 0 0" material="sym_slope_mat"/>
+
+      <!-- 6) 绕柱 -->
+      <geom name="obs6_pole_base" type="box" pos="11 0 0.02" size="1.48 0.48 0.02" material="ramp_mat"/>
+      <geom name="obs6_pole_01" type="cylinder" pos="10.12 0 0.44" size="0.006 0.4" material="hurdle_mat"/>
+      <geom name="obs6_pole_02" type="cylinder" pos="10.56 0 0.44" size="0.006 0.4" material="hurdle_mat"/>
+      <geom name="obs6_pole_03" type="cylinder" pos="11 0 0.44" size="0.006 0.4" material="hurdle_mat"/>
+      <geom name="obs6_pole_04" type="cylinder" pos="11.44 0 0.44" size="0.006 0.4" material="hurdle_mat"/>
+      <geom name="obs6_pole_05" type="cylinder" pos="11.88 0 0.44" size="0.006 0.4" material="hurdle_mat"/>
+
+      <!-- 2) 连续跨栏 -->
+      <geom name="obs2_hurdle_01_bar" type="box" pos="13.492 0 0.114" size="0.012 0.48 0.006" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_01_bar_m" type="box" pos="13.492 0 0.054" size="0.012 0.48 0.006" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_01_leg_l" type="box" pos="13.492 0.456 0.06" size="0.012 0.012 0.06" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_01_leg_r" type="box" pos="13.492 -0.456 0.06" size="0.012 0.012 0.06" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_02_bar" type="box" pos="13.932 0 0.114" size="0.012 0.48 0.006" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_02_bar_m" type="box" pos="13.932 0 0.054" size="0.012 0.48 0.006" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_02_leg_l" type="box" pos="13.932 0.456 0.06" size="0.012 0.012 0.06" material="hurdle_mat"/>
+      <geom name="obs2_hurdle_02_leg_r" type="box" pos="13.932 -0.456 0.06" size="0.012 0.012 0.06" material="hurdle_mat"/>
+
+      <!-- 3) 交叉斜坡: 4段交替 -->
+      <geom name="obs3_front_tri_01" type="box" pos="14.8 -0.5 0.0133" size="0.004 0.1 0.0133" material="cross_slope_mat"/>
+      <geom name="obs3_front_tri_02" type="box" pos="14.8 -0.3 0.04" size="0.004 0.1 0.04" material="cross_slope_mat"/>
+      <geom name="obs3_front_tri_03" type="box" pos="14.8 -0.1 0.0667" size="0.004 0.1 0.0667" material="cross_slope_mat"/>
+      <geom name="obs3_front_tri_04" type="box" pos="14.8 0.1 0.0933" size="0.004 0.1 0.0933" material="cross_slope_mat"/>
+      <geom name="obs3_front_tri_05" type="box" pos="14.8 0.3 0.12" size="0.004 0.1 0.12" material="cross_slope_mat"/>
+      <geom name="obs3_front_tri_06" type="box" pos="14.8 0.5 0.1467" size="0.004 0.1 0.1467" material="cross_slope_mat"/>
+      <geom name="obs3_cross_slope_01" type="box" pos="15.104 0 0.1668" size="0.3 0.6 0.012" euler="0.2617993878 0 0" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_01" type="box" pos="15.4 -0.5 0.1467" size="0.004 0.1 0.1467" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_02" type="box" pos="15.4 -0.3 0.12" size="0.004 0.1 0.12" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_03" type="box" pos="15.4 -0.1 0.0933" size="0.004 0.1 0.0933" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_04" type="box" pos="15.4 0.1 0.0667" size="0.004 0.1 0.0667" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_05" type="box" pos="15.4 0.3 0.04" size="0.004 0.1 0.04" material="cross_slope_mat"/>
+      <geom name="obs3_mid1_tri_06" type="box" pos="15.4 0.5 0.0133" size="0.004 0.1 0.0133" material="cross_slope_mat"/>
+      <geom name="obs3_cross_slope_02" type="box" pos="15.704 0 0.1668" size="0.3 0.6 0.012" euler="-0.2617993878 0 0" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_01" type="box" pos="16 -0.5 0.0133" size="0.004 0.1 0.0133" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_02" type="box" pos="16 -0.3 0.04" size="0.004 0.1 0.04" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_03" type="box" pos="16 -0.1 0.0667" size="0.004 0.1 0.0667" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_04" type="box" pos="16 0.1 0.0933" size="0.004 0.1 0.0933" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_05" type="box" pos="16 0.3 0.12" size="0.004 0.1 0.12" material="cross_slope_mat"/>
+      <geom name="obs3_mid2_tri_06" type="box" pos="16 0.5 0.1467" size="0.004 0.1 0.1467" material="cross_slope_mat"/>
+      <geom name="obs3_cross_slope_03" type="box" pos="16.304 0 0.1668" size="0.3 0.6 0.012" euler="0.2617993878 0 0" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_01" type="box" pos="16.6 -0.5 0.1467" size="0.004 0.1 0.1467" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_02" type="box" pos="16.6 -0.3 0.12" size="0.004 0.1 0.12" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_03" type="box" pos="16.6 -0.1 0.0933" size="0.004 0.1 0.0933" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_04" type="box" pos="16.6 0.1 0.0667" size="0.004 0.1 0.0667" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_05" type="box" pos="16.6 0.3 0.04" size="0.004 0.1 0.04" material="cross_slope_mat"/>
+      <geom name="obs3_mid3_tri_06" type="box" pos="16.6 0.5 0.0133" size="0.004 0.1 0.0133" material="cross_slope_mat"/>
+      <geom name="obs3_cross_slope_04" type="box" pos="16.904 0 0.1668" size="0.3 0.6 0.012" euler="-0.2617993878 0 0" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_01" type="box" pos="17.208 -0.5 0.1467" size="0.004 0.1 0.1467" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_02" type="box" pos="17.208 -0.3 0.12" size="0.004 0.1 0.12" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_03" type="box" pos="17.208 -0.1 0.0933" size="0.004 0.1 0.0933" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_04" type="box" pos="17.208 0.1 0.0667" size="0.004 0.1 0.0667" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_05" type="box" pos="17.208 0.3 0.04" size="0.004 0.1 0.04" material="cross_slope_mat"/>
+      <geom name="obs3_back_tri_06" type="box" pos="17.208 0.5 0.0133" size="0.004 0.1 0.0133" material="cross_slope_mat"/>
+    </body>
+    <!-- ==================== End Parkour Terrain ==================== -->
+
+    <body name="base_link" pos="0 0 0.36" quat="1 0 0 0">
+      <site name="imu" size="0.01" pos="0 0 0"/>
+      <joint name="floating_base_joint" type="free" limited="false" actuatorfrclimited="false"/>
+      <inertial pos="0.008133 0.0 0.042518" quat="1 0 0 0"
+                mass="3.395470" diaginertia="0.0091023 0.0066942 0.0062119"/>
+      <geom type="mesh" class="visual" mesh="base_link" rgba="1 1 1 1"/>
+
+      <!-- Left Leg -->
+      <body name="L0_Link" pos="0.0045947 0.044429 -0.037" quat="0.999989 0 0 -0.00471353">
+        <joint name="J_L0" axis="0 0 1" range="-0.7 0.7" class="rl_boyv2"/>
+        <inertial pos="-0.00292822 -2.54906e-05 -0.0410829"
+                  quat="0.70457 0.709268 0.0160639 -0.0161764"
+                  mass="0.389556" diaginertia="0.000236146 0.000142914 0.000139845"/>
+        <geom type="mesh" class="visual" mesh="L0_Link" rgba="0.898 0.918 0.929 1"/>
+
+        <body name="L1_Link" pos="0.011958 0 -0.043869" quat="0.999989 0 0 0.00471353">
+          <joint name="J_L1" axis="-0.999956 0.00942696 0" range="-0.35 0.35" class="rl_boyv2"/>
+          <inertial pos="-0.00324331 0.0233464 -0.00825864"
+                    quat="0.825144 0.542607 0.0744479 0.138466"
+                    mass="0.0400078" diaginertia="2.55993e-05 2.21868e-05 8.3958e-06"/>
+          <geom type="mesh" class="visual" mesh="L1_Link" rgba="0.898 0.918 0.929 1"/>
+
+          <body name="L2_Link" pos="-0.013036 0.044831 -0.014483" quat="0.999989 0 0 -0.00471353">
+            <joint name="J_L2" axis="0 1 0" range="-1.3 1.3" class="rl_boyv2"/>
+            <inertial pos="0.00131837 0.0175896 -0.0800894"
+                      quat="0.706645 0.000593136 0.000741044 0.707568"
+                      mass="1.53357" diaginertia="0.00248057 0.00161407 0.00112239"/>
+            <geom type="mesh" class="visual" mesh="L2_Link" rgba="0.792 0.820 0.933 1"/>
+
+            <body name="L3_Link" pos="1.3465e-05 0 -0.16">
+              <joint name="J_L3" axis="0 1 0" range="0 2.2" class="rl_boyv2"/>
+              <inertial pos="0.00296125 0.00798952 -0.112126"
+                        quat="0.709154 0.00498719 0.00792181 0.704992"
+                        mass="0.660061" diaginertia="0.000988425 0.000766715 0.000280921"/>
+              <geom type="mesh" class="visual" mesh="L3_Link" rgba="1 1 1 1"/>
+
+              <body name="L4_Link_ankel" pos="0.0010834 0.026 -0.15058">
+                <joint name="J_L4_ankel" axis="0 -1 0" range="-0.8 0.8" class="rl_boyv2"/>
+                <inertial pos="0.0112748 -0.00669626 -0.02904"
+                          quat="-0.232727 0.669287 -0.248056 0.660577"
+                          mass="0.18533" diaginertia="0.000350424 0.000331968 5.89607e-05"/>
+                <geom type="mesh" class="visual" mesh="L4_Link" rgba="1 0.906 0.918 1"/>
+                <geom name="left_foot_collision" type="mesh" mesh="L4_Link" class="contact"/>
+                <site name="left_foot" size="0.01" pos="0.011 -0.007 -0.029" group="5"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- Right Leg -->
+      <body name="R0_Link" pos="0.0037562 -0.044508 -0.0375">
+        <joint name="J_R0" axis="0 0 1" range="-0.7 0.7" class="rl_boyv2"/>
+        <inertial pos="-0.00292833 2.06439e-06 -0.040583"
+                  quat="0.704418 0.709403 0.0127188 -0.0194983"
+                  mass="0.389556" diaginertia="0.000236146 0.000142914 0.000139845"/>
+        <geom type="mesh" class="visual" mesh="R0_Link" rgba="0.898 0.918 0.929 1"/>
+
+        <body name="R1_Link" pos="0.011958 -0.00011273 -0.043369">
+          <joint name="J_R1" axis="-0.999956 0.00942696 0" range="-0.35 0.35" class="rl_boyv2"/>
+          <inertial pos="-0.00387789 -0.0234872 -0.00834532"
+                    quat="0.540847 0.823988 -0.148296 -0.0808502"
+                    mass="0.0409754" diaginertia="2.65109e-05 2.29174e-05 8.84404e-06"/>
+          <geom type="mesh" class="visual" mesh="R1_Link" rgba="0.898 0.918 0.929 1"/>
+
+          <body name="R2_Link" pos="-0.01388 -0.044651 -0.014483">
+            <joint name="J_R2" axis="0 -1 0" range="-1.3 1.3" class="rl_boyv2"/>
+            <inertial pos="0.00126869 -0.0179876 -0.0800942"
+                      quat="0.71083 0.00108866 0.000918898 0.703362"
+                      mass="1.56203" diaginertia="0.00255619 0.00167335 0.00113945"/>
+            <geom type="mesh" class="visual" mesh="R2_Link" rgba="1 1 1 1"/>
+
+            <body name="R3_Link" pos="0 0 -0.16">
+              <joint name="J_R3" axis="0 -1 0" range="-2.2 0" class="rl_boyv2"/>
+              <inertial pos="0.00294391 -0.00795958 -0.111856"
+                        quat="0.708368 0.00881447 0.00563438 0.705766"
+                        mass="0.661942" diaginertia="0.00099293 0.000769765 0.00028223"/>
+              <geom type="mesh" class="visual" mesh="R3_Link" rgba="1 1 1 1"/>
+
+              <body name="R4_Link_ankel" pos="0.00082558 -0.026009 -0.15058">
+                <joint name="J_R4_ankel" axis="0 1 0" range="-0.8 0.8" class="rl_boyv2"/>
+                <inertial pos="0.0113324 0.00659211 -0.0290881"
+                          quat="0.23142 0.67201 0.240143 0.661195"
+                          mass="0.185229" diaginertia="0.000350403 0.000332077 5.84844e-05"/>
+                <geom type="mesh" class="visual" mesh="R4_Link" rgba="1 1 1 1"/>
+                <geom name="right_foot_collision" type="mesh" mesh="R4_Link" class="contact"/>
+                <site name="right_foot" size="0.01" pos="0.011 0.007 -0.029" group="5"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <site name="base_link_site" pos="0 0 0" quat="1 0 0 0"/>
+    </body>
+  </worldbody>
+
+  <!-- Torque actuators: ctrl = direct torque (Nm), PD from motor_chassis -->
+  <actuator>
+    <motor name="J_L0_act" joint="J_L0" forcerange="-10 10"/>
+    <motor name="J_L1_act" joint="J_L1" forcerange="-10 10"/>
+    <motor name="J_L2_act" joint="J_L2" forcerange="-20 20"/>
+    <motor name="J_L3_act" joint="J_L3" forcerange="-20 20"/>
+    <motor name="J_L4_act" joint="J_L4_ankel" forcerange="-10 10"/>
+    <motor name="J_R0_act" joint="J_R0" forcerange="-10 10"/>
+    <motor name="J_R1_act" joint="J_R1" forcerange="-10 10"/>
+    <motor name="J_R2_act" joint="J_R2" forcerange="-20 20"/>
+    <motor name="J_R3_act" joint="J_R3" forcerange="-20 20"/>
+    <motor name="J_R4_act" joint="J_R4_ankel" forcerange="-10 10"/>
+  </actuator>
+</mujoco>

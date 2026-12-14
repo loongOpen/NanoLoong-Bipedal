@@ -1,0 +1,213 @@
+<!--
+  TinkerV4 (Tinker-SDU / 灵足 v2) — 10 DOF 双足仿真场景
+  源模型: tinker_sdu/xmls/tinker_sdu.xml (mjlab 训练模型, 无执行器/无地面/无求解器调参)
+  本文件在其基础上补齐:
+    - 地面 + 光照 (仿真框架直接加载单文件场景)
+    - <motor> 力矩执行器 (PD 力矩由 sim_test/common/sim_control.cpp 计算)
+    - IMU 传感器名对齐 robot_config.h: imu_accel / angular-velocity / orientation
+    - 碰撞体: 机身 box / 小腿 box / 脚底 4×capsule (沿用源模型)
+  执行器声明顺序 = CAN 槽位顺序: 左腿 5 个 → 右腿 5 个 (can0=左腿, can1=右腿)
+  关节/执行器名称必须与 robot_config.h 的 MJ_JOINT_NAMES / MJ_ACTUATOR_NAMES 一致
+  电机: 髋偏航 LZ_RS00 (14 Nm), 髋横滚/髋俯仰/膝/踝 LZ_RS02 (17 Nm)
+  初始站姿取自 tinker_sdu_constants.py 的 INIT_STATE:
+    hip_yaw=0, hip_roll=∓0.05, hip_pitch=-0.23, knee=0.3, ankle=-0.14
+-->
+<mujoco model="tinker_v4">
+  <compiler angle="radian" meshdir="../meshes/" eulerseq="zyx" autolimits="true"/>
+
+  <option timestep="0.002" iterations="50" tolerance="1e-10"
+          solver="Newton" jacobian="dense" cone="elliptic" impratio="5" gravity="0 0 -9.81"/>
+
+  <size njmax="800" nconmax="200"/>
+
+  <visual>
+    <quality shadowsize="4096"/>
+    <map znear="0.05"/>
+  </visual>
+
+  <default>
+    <joint limited="true"/>
+    <geom condim="3" contype="1" conaffinity="15" solref="0.01 1" friction="0.6 0.1 0.1"/>
+    <default class="visual">
+      <geom type="mesh" material="visual" condim="1" contype="0" conaffinity="0" group="2"/>
+    </default>
+    <!-- 机身 / 小腿碰撞体 -->
+    <default class="contact">
+      <geom group="3" rgba="0.42 0.56 0.14 0.3" condim="3" contype="1" conaffinity="1"
+            solref="0.01 1" solimp="0.9 0.95 0.001" friction="1.0 0.05 0.02"/>
+    </default>
+    <!-- 脚底胶囊 (滚动方向 / 侧向 / 绕法向自转) -->
+    <default class="foot_capsule">
+      <geom group="3" rgba="0.42 0.56 0.14 0.3" type="capsule" size="0.008" condim="3"
+            contype="1" conaffinity="1" solref="0.01 1" solimp="0.9 0.95 0.001"
+            friction="1.0 0.05 0.02"/>
+    </default>
+    <!-- LZ_RS00: 髋偏航 (14 Nm) -->
+    <default class="RS00">
+      <joint damping="0.01" frictionloss="0.01" armature="0.001"/>
+    </default>
+    <!-- LZ_RS02: 髋横滚 / 髋俯仰 / 膝 / 踝 (17 Nm) -->
+    <default class="RS02">
+      <joint damping="0.01" frictionloss="0.01" armature="4.2e-3"/>
+    </default>
+    <site group="5" rgba="1 0 0 0.5"/>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance=".2"/>
+    <material name="visual" rgba="0.8 0.8 0.8 1"/>
+
+    <mesh name="base_link" file="base_link.STL"/>
+    <mesh name="left_yaw_Link" file="left_yaw_Link.STL"/>
+    <mesh name="left_roll_Link" file="left_roll_Link.STL"/>
+    <mesh name="left_hip_pitch_Link" file="left_hip_pitch_Link.STL"/>
+    <mesh name="left_knee_Link" file="left_knee_Link.STL"/>
+    <mesh name="left_leg_pitch_Link" file="left_leg_pitch_Link.STL"/>
+    <mesh name="right_yaw_Link" file="right_yaw_Link.STL"/>
+    <mesh name="right_roll_Link" file="right_roll_Link.STL"/>
+    <mesh name="right_hip_pitch_Link" file="right_hip_pitch_Link.STL"/>
+    <mesh name="right_knee_Link" file="right_knee_Link.STL"/>
+    <mesh name="right_leg_pitch_Link" file="right_leg_pitch_Link.STL"/>
+  </asset>
+
+  <worldbody>
+    <!-- 地面 -->
+    <geom name="floor" pos="0 0 0" size="0 0 0.05" type="plane" material="grid" condim="3"
+          friction="1.0 0.05 0.02" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="-1 -1 1" dir="1 1 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="1 -1 1" dir="-1 1 -1"/>
+
+    <!-- 站姿高度: INIT_STATE (hip_roll∓0.05, hip_pitch-0.23, knee0.3, ankle-0.14) 下脚底最低点距基座 0.29482 m -->
+    <body name="base_link" pos="0 0 0.295" quat="1 0 0 0">
+      <joint name="floating_base_joint" type="free" limited="false" actuatorfrclimited="false"/>
+      <inertial pos="0.00759147 -0.00138752 0.12119807" mass="4.18623024"
+                diaginertia="0.03441290 0.04852843 0.03234871"/>
+      <geom class="visual" mesh="base_link"/>
+      <geom name="base_link_collision" size="0.125 0.08 0.1" pos="-0.025 0 0.08" type="box" class="contact"/>
+      <site name="imu" size="0.01" pos="0.0 0 0.0"/>
+
+      <!-- ==================== 左腿 ==================== -->
+      <body name="left_leg_hip_yaw_link" pos="0.0028103 0.048022 0.1165">
+        <inertial pos="-0.01171868 9.12231e-06 -0.04693144" mass="0.46698513"
+                  diaginertia="0.00038614 0.00028377 0.00023518"/>
+        <joint name="left_leg_hip_yaw_joint" pos="0 0 0" axis="0 0 1" range="-0.66 0.66" class="RS00"/>
+        <geom class="visual" mesh="left_yaw_Link"/>
+
+        <body name="left_leg_hip_roll_link" pos="0.0115 0 -0.0525">
+          <inertial pos="-0.00586697 0.02858901 8.95010e-12" mass="0.05799207"
+                    diaginertia="3.312e-05 1.897e-05 3.594e-05"/>
+          <joint name="left_leg_hip_roll_joint" pos="0 0 0" axis="1 0 0" range="-0.57 0.57" class="RS02"/>
+          <geom class="visual" mesh="left_roll_Link"/>
+
+          <body name="left_leg_hip_pitch_link" pos="-0.025 0.05 0">
+            <inertial pos="0.00015726 0.02651182 -0.07339549" mass="0.99471607"
+                      diaginertia="0.00571142 0.00596913 0.00057806"/>
+            <joint name="left_leg_hip_pitch_joint" pos="0 0 0" axis="0 1 0" range="-1.57 1.57" class="RS02"/>
+            <geom class="visual" mesh="left_hip_pitch_Link"/>
+
+            <body name="left_leg_knee_pitch_link" pos="0 0 -0.15">
+              <inertial pos="0.00331014 0.00696185 -0.13528775" mass="0.80917324"
+                        diaginertia="0.00247043 0.00286612 0.00073383"/>
+              <joint name="left_leg_knee_pitch_joint" pos="0 0 0" axis="0 1 0" range="0 2.57" class="RS02"/>
+              <geom class="visual" mesh="left_knee_Link"/>
+              <geom name="left_knee_collision" size="0.025 0.025 0.09" pos="0 0.016 -0.08" type="box" class="contact"/>
+
+              <body name="left_leg_ankle_pitch_link" pos="0 0.0315 -0.15">
+                <inertial pos="0.01361501 -0.01378318 -0.03294187" mass="0.154"
+                          diaginertia="0.00012169 0.00033966 0.00031451"/>
+                <joint name="left_leg_ankle_pitch_joint" pos="0 0 0" axis="0 1 0" range="-0.8 0.8" class="RS02"/>
+                <geom class="visual" mesh="left_leg_pitch_Link"/>
+                <geom name="left_foot1_collision" class="foot_capsule" fromto="-0.05 -0.042 -0.048 0.08 -0.042 -0.048"/>
+                <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.05 -0.027 -0.048 0.08 -0.027 -0.048"/>
+                <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.05 -0.012 -0.048 0.08 -0.012 -0.048"/>
+                <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.05  0.003 -0.048 0.08  0.003 -0.048"/>
+                <site name="left_foot" size="0.01" pos="0.0135 0 -0.048" rgba="1 0 0 0.5" group="4"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ==================== 右腿 ==================== -->
+      <body name="right_leg_hip_yaw_link" pos="0.0028103 -0.047978 0.1165">
+        <inertial pos="-0.01120298 -1.26073e-05 -0.04968037" mass="0.46698526"
+                  diaginertia="0.00038614 0.00028377 0.00023518"/>
+        <joint name="right_leg_hip_yaw_joint" pos="0 0 0" axis="0 0 1" range="-0.66 0.66" class="RS00"/>
+        <geom class="visual" mesh="right_yaw_Link"/>
+
+        <body name="right_leg_hip_roll_link" pos="0.0115 0 -0.0525">
+          <inertial pos="-0.00586697 -0.02858901 -4.46831e-12" mass="0.05799207"
+                    diaginertia="3.312e-05 1.897e-05 3.594e-05"/>
+          <joint name="right_leg_hip_roll_joint" pos="0 0 0" axis="1 0 0" range="-0.57 0.57" class="RS02"/>
+          <geom class="visual" mesh="right_roll_Link"/>
+
+          <body name="right_leg_hip_pitch_link" pos="-0.025 -0.05 0">
+            <inertial pos="8.66999e-05 -0.02452521 -0.07413024" mass="0.99471607"
+                      diaginertia="0.00571142 0.00596913 0.00057806"/>
+            <joint name="right_leg_hip_pitch_joint" pos="0 0 0" axis="0 1 0" range="-1.57 1.57" class="RS02"/>
+            <geom class="visual" mesh="right_hip_pitch_Link"/>
+
+            <body name="right_leg_knee_pitch_link" pos="0 0 -0.15">
+              <inertial pos="0.00331014 -0.00696185 -0.13528775" mass="0.80917324"
+                        diaginertia="0.00247043 0.00286612 0.00073383"/>
+              <joint name="right_leg_knee_pitch_joint" pos="0 0 0" axis="0 1 0" range="0 2.57" class="RS02"/>
+              <geom class="visual" mesh="right_knee_Link"/>
+              <geom name="right_knee_collision" size="0.025 0.025 0.09" pos="0 -0.016 -0.08" type="box" class="contact"/>
+
+              <body name="right_leg_ankle_pitch_link" pos="0 -0.0315 -0.15">
+                <inertial pos="0.01361511 0.01378315 -0.03294189" mass="0.154"
+                          diaginertia="0.00012169 0.00033966 0.00031451"/>
+                <joint name="right_leg_ankle_pitch_joint" pos="0 0 0" axis="0 1 0" range="-0.8 0.8" class="RS02"/>
+                <geom class="visual" mesh="right_leg_pitch_Link"/>
+                <geom name="right_foot1_collision" class="foot_capsule" fromto="-0.05 0.042 -0.048 0.08 0.042 -0.048"/>
+                <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.05 0.027 -0.048 0.08 0.027 -0.048"/>
+                <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.05 0.012 -0.048 0.08 0.012 -0.048"/>
+                <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.05 -0.003 -0.048 0.08 -0.003 -0.048"/>
+                <site name="right_foot" size="0.01" pos="0.0135 0 -0.048" rgba="1 0 0 0.5" group="4"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <site name="base_link_site" pos="0 0 0" quat="1 0 0 0"/>
+      <camera name="front_camera" mode="track" fovy="90.0"
+              quat="4.329780281177467e-17 4.329780281177466e-17 0.7071067811865475 0.7071067811865476"
+              pos="0.0 2.0 0.5"/>
+      <camera name="side_camera" mode="track" fovy="90.0" quat="-0.5 -0.4999999999999999 0.5 0.5000000000000001"
+              pos="-2.0 0.0 0.5"/>
+    </body>
+  </worldbody>
+
+  <!-- 力矩执行器: ctrl = 直接力矩 (Nm), PD 由 sim_control.cpp 计算
+       顺序必须与 robot_config.h 一致: 左腿 (can0) 5 个 → 右腿 (can1) 5 个
+       力矩限幅: 髋偏航 RS00 = 14 Nm, 其余 RS02 = 17 Nm -->
+  <actuator>
+    <!-- Left leg -->
+    <motor name="left_leg_hip_yaw_act"   joint="left_leg_hip_yaw_joint"   ctrlrange="-14 14" forcerange="-14 14"/>
+    <motor name="left_leg_hip_roll_act"  joint="left_leg_hip_roll_joint"  ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_leg_hip_pitch_act" joint="left_leg_hip_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_leg_knee_act"      joint="left_leg_knee_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_leg_ankle_act"     joint="left_leg_ankle_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <!-- Right leg -->
+    <motor name="right_leg_hip_yaw_act"   joint="right_leg_hip_yaw_joint"   ctrlrange="-14 14" forcerange="-14 14"/>
+    <motor name="right_leg_hip_roll_act"  joint="right_leg_hip_roll_joint"  ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_leg_hip_pitch_act" joint="right_leg_hip_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_leg_knee_act"      joint="right_leg_knee_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_leg_ankle_act"     joint="right_leg_ankle_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+  </actuator>
+
+  <!-- Sensors: imu_accel / angular-velocity / orientation 名称由 robot_config.h 指定 -->
+  <sensor>
+    <framequat name="orientation" objtype="site" noise="0.001" objname="imu"/>
+    <gyro name="angular-velocity" site="imu" noise="0.005"/>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+  </sensor>
+</mujoco>

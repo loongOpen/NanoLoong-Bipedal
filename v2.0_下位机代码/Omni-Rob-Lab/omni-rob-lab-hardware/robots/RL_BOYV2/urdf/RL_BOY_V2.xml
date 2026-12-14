@@ -1,0 +1,82 @@
+<mujoco model="RL_BOY_V2">
+  <compiler angle="radian" meshdir="../meshes/"/>
+
+  <asset>
+    <mesh name="base_link" file="base_link.STL"/>
+    <mesh name="L0_Link" file="L0_Link.STL"/>
+    <mesh name="L1_Link" file="L1_Link.STL"/>
+    <mesh name="L2_Link" file="L2_Link.STL"/>
+    <mesh name="L3_Link" file="L3_Link.STL"/>
+    <mesh name="L4_Link" file="L4_Link.STL"/>
+    <mesh name="R0_Link" file="R0_Link.STL"/>
+    <mesh name="R1_Link" file="R1_Link.STL"/>
+    <mesh name="R2_Link" file="R2_Link.STL"/>
+    <mesh name="R3_Link" file="R3_Link.STL"/>
+    <mesh name="R4_Link" file="R4_Link.STL"/>
+  </asset>
+
+  <worldbody>
+    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 1 1 1" mesh="base_link"/>
+    <geom type="mesh" rgba="1 1 1 1" mesh="base_link"/>
+    <body name="L0_Link" pos="0.0045947 0.044429 -0.037" quat="0.999989 0 0 -0.00471353">
+      <inertial pos="-0.00292822 -2.54906e-05 -0.0410829" quat="0.70457 0.709268 0.0160639 -0.0161764" mass="0.389556" diaginertia="0.000236146 0.000142914 0.000139845"/>
+      <joint name="J_L0" pos="0 0 0" axis="0 0 1" range="-0.7 0.7" actuatorfrcrange="-10 10"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.898039 0.917647 0.929412 1" mesh="L0_Link"/>
+      <geom type="mesh" rgba="0.898039 0.917647 0.929412 1" mesh="L0_Link"/>
+      <body name="L1_Link" pos="0.011958 0 -0.043869" quat="0.999989 0 0 0.00471353">
+        <inertial pos="-0.00324331 0.0233464 -0.00825864" quat="0.825144 0.542607 0.0744479 0.138466" mass="0.0400078" diaginertia="2.55993e-05 2.21868e-05 8.3958e-06"/>
+        <joint name="J_L1" pos="0 0 0" axis="-0.999956 0.00942696 0" range="-0.35 0.35" actuatorfrcrange="-10 10"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.898039 0.917647 0.929412 1" mesh="L1_Link"/>
+        <geom type="mesh" rgba="0.898039 0.917647 0.929412 1" mesh="L1_Link"/>
+        <body name="L2_Link" pos="-0.013036 0.044831 -0.014483" quat="0.999989 0 0 -0.00471353">
+          <inertial pos="0.00131837 0.0175896 -0.0800894" quat="0.706645 0.000593136 0.000741044 0.707568" mass="1.53357" diaginertia="0.00248057 0.00161407 0.00112239"/>
+          <joint name="J_L2" pos="0 0 0" axis="0 1 0" range="-1.3 1.3" actuatorfrcrange="-20 20"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="L2_Link"/>
+          <geom type="mesh" rgba="0.792157 0.819608 0.933333 1" mesh="L2_Link"/>
+          <body name="L3_Link" pos="1.3465e-05 0 -0.16">
+            <inertial pos="0.00296125 0.00798952 -0.112126" quat="0.709154 0.00498719 0.00792181 0.704992" mass="0.660061" diaginertia="0.000988425 0.000766715 0.000280921"/>
+            <joint name="J_L3" pos="0 0 0" axis="0 1 0" range="0 2.2" actuatorfrcrange="-20 20"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 1 1 1" mesh="L3_Link"/>
+            <geom type="mesh" rgba="1 1 1 1" mesh="L3_Link"/>
+            <body name="L4_Link_ankel" pos="0.0010834 0.026 -0.15058">
+              <inertial pos="0.0112748 -0.00669626 -0.02904" quat="-0.232727 0.669287 -0.248056 0.660577" mass="0.18533" diaginertia="0.000350424 0.000331968 5.89607e-05"/>
+              <joint name="J_L4_ankel" pos="0 0 0" axis="0 -1 0" range="-0.8 0.8" actuatorfrcrange="-10 10"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.905882 0.917647 1" mesh="L4_Link"/>
+              <geom type="mesh" rgba="1 0.905882 0.917647 1" mesh="L4_Link"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="R0_Link" pos="0.0037562 -0.044508 -0.0375">
+      <inertial pos="-0.00292833 2.06439e-06 -0.040583" quat="0.704418 0.709403 0.0127188 -0.0194983" mass="0.389556" diaginertia="0.000236146 0.000142914 0.000139845"/>
+      <joint name="J_R0" pos="0 0 0" axis="0 0 1" range="-0.7 0.7" actuatorfrcrange="-10 10"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.898039 0.917647 0.929412 1" mesh="R0_Link"/>
+      <geom type="mesh" rgba="0.898039 0.917647 0.929412 1" mesh="R0_Link"/>
+      <body name="R1_Link" pos="0.011958 -0.00011273 -0.043369">
+        <inertial pos="-0.00387789 -0.0234872 -0.00834532" quat="0.540847 0.823988 -0.148296 -0.0808502" mass="0.0409754" diaginertia="2.65109e-05 2.29174e-05 8.84404e-06"/>
+        <joint name="J_R1" pos="0 0 0" axis="-0.999956 0.00942696 0" range="-0.35 0.35" actuatorfrcrange="-10 10"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.898039 0.917647 0.929412 1" mesh="R1_Link"/>
+        <geom type="mesh" rgba="0.898039 0.917647 0.929412 1" mesh="R1_Link"/>
+        <body name="R2_Link" pos="-0.01388 -0.044651 -0.014483">
+          <inertial pos="0.00126869 -0.0179876 -0.0800942" quat="0.71083 0.00108866 0.000918898 0.703362" mass="1.56203" diaginertia="0.00255619 0.00167335 0.00113945"/>
+          <joint name="J_R2" pos="0 0 0" axis="-0.00942696 -0.999956 0" range="-1.3 1.3" actuatorfrcrange="-20 20"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 1 1 1" mesh="R2_Link"/>
+          <geom type="mesh" rgba="1 1 1 1" mesh="R2_Link"/>
+          <body name="R3_Link" pos="0 0 -0.16">
+            <inertial pos="0.00294391 -0.00795958 -0.111856" quat="0.708368 0.00881447 0.00563438 0.705766" mass="0.661942" diaginertia="0.00099293 0.000769765 0.00028223"/>
+            <joint name="J_R3" pos="0 0 0" axis="-0.00942696 -0.999956 0" range="-2.2 0" actuatorfrcrange="-20 20"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 1 1 1" mesh="R3_Link"/>
+            <geom type="mesh" rgba="1 1 1 1" mesh="R3_Link"/>
+            <body name="R4_Link_ankel" pos="0.00082558 -0.026009 -0.15058">
+              <inertial pos="0.0113324 0.00659211 -0.0290881" quat="0.23142 0.67201 0.240143 0.661195" mass="0.185229" diaginertia="0.000350403 0.000332077 5.84844e-05"/>
+              <joint name="J_R4_ankel" pos="0 0 0" axis="-0.00942696 -0.999956 0" range="-0.8 0.8" actuatorfrcrange="-10 10"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 1 1 1" mesh="R4_Link"/>
+              <geom type="mesh" rgba="1 1 1 1" mesh="R4_Link"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

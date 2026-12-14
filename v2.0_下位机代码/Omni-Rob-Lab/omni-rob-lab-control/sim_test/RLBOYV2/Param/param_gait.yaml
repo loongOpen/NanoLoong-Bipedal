@@ -1,0 +1,243 @@
+robot:
+# Auto-generated from training configuration �?DO NOT edit manually.
+# Source: rl_boy_v3_constants.py + env_cfgs.py
+
+sys_param:
+  auto_gait_time:    1
+  auto_gait_switch:  0
+  auto_zmp_st_check: 0
+  auto_mess_est:     0
+
+vmc_param:
+  stance_time: 1.0
+  swing_time:  1.0
+  delay_time:  0.0
+  stand_z: 0.9659 #rate %
+
+  cog_off_x: 0.000
+  cog_off_y: 0
+  spd_off_x: 0.000
+
+  move_off_x: [0.000,-0.000]
+  move_off_y: 0
+
+  move_off_pit: 0.0
+  move_off_rol: 0
+
+  att_bias_pit: 0 #+front
+  att_bias_rol: 0 #+ to left
+  att_bias_pit_f: 0
+  att_bias_rol_f: 0
+
+  max_spd_x:      1.0
+  max_spd_y:      0.2
+  max_spd_rotate: 34.4
+
+rl_gait:
+  net_run_dt:   0.02 #s
+  action_scale: 0.25
+  
+  rl_flt: 0.1
+  rl_gait_duty: 0.5
+
+  #in rad
+  def_act0:  -0.366
+  def_act1:  0.0
+  def_act2:  0.0
+  def_act3:  0.68
+  def_act4:  -0.314
+  def_act5:  0.0
+  def_act6:  0.0
+  def_act7:  0.0
+
+  def_act10: -0.366
+  def_act11:  0.0
+  def_act12:  0.0
+  def_act13: -0.68
+  def_act14: 0.314
+  def_act15: 0.0
+  def_act16: 0.0
+  def_act17: 0.0
+
+  en_vel_off: 1
+  vel_x_off: 0.00
+  vel_y_off: -0.00
+
+imp_param:
+  stiff_init: 1.0
+  stiff_stand: 1.0
+
+  kp_q00: 15.0
+  kp_q01: 15.0
+  kp_q02: 20.0
+  kp_q03: 20.0
+  kp_q04: 12.0
+  kp_q05: 0.0
+  kp_q06: 0.0
+  kp_q07: 0.0
+
+  kp_q10: 15.0
+  kp_q11: 15.0
+  kp_q12: 20.0
+  kp_q13: 20.0
+  kp_q14: 12.0
+  kp_q15: 0.0
+  kp_q16: 0.0
+  kp_q17: 0.0
+
+  kd_q00: 0.5
+  kd_q01: 0.5
+  kd_q02: 0.7
+  kd_q03: 0.7
+  kd_q04: 0.4
+  kd_q05: 0.0
+  kd_q06: 0.0
+  kd_q07: 0.0
+
+  kd_q10: 0.5
+  kd_q11: 0.5
+  kd_q12: 0.7
+  kd_q13: 0.7
+  kd_q14: 0.4
+  kd_q15: 0.0
+  kd_q16: 0.0
+  kd_q17: 0.0
+
+  stiff_q00: 1.0
+  stiff_q01: 1.0
+  stiff_q02: 1.0
+  stiff_q03: 1.0
+  stiff_q04: 1.0
+  stiff_q05: 1.0
+  stiff_q06: 1.0
+  stiff_q07: 0.0
+
+  stiff_q10: 1.0
+  stiff_q11: 1.0
+  stiff_q12: 1.0
+  stiff_q13: 1.0
+  stiff_q14: 1.0
+  stiff_q15: 1.0
+  stiff_q16: 0.0
+  stiff_q17: 0.0
+
+#--------------------------------Servo IMP param---------------------------------
+servo_imp_param:
+  # 左侧 servo kp (关节 0-7)
+  servo_kp_00: 0.0
+  servo_kp_01: 0.0
+  servo_kp_02: 0.0
+  servo_kp_03: 0.0
+  servo_kp_04: 0.0
+  servo_kp_05: 0.0
+  servo_kp_06: 0.0
+  servo_kp_07: 0.0
+
+  # 右侧 servo kp (关节 10-17)
+  servo_kp_10: 0.0
+  servo_kp_11: 0.0
+  servo_kp_12: 0.0
+  servo_kp_13: 0.0
+  servo_kp_14: 0.0
+  servo_kp_15: 0.0
+  servo_kp_16: 0.0
+  servo_kp_17: 0.0
+
+  # 左侧 servo kd (关节 0-7)
+  servo_kd_00: 0.0
+  servo_kd_01: 0.0
+  servo_kd_02: 0.0
+  servo_kd_03: 0.0
+  servo_kd_04: 0.0
+  servo_kd_05: 0.0
+  servo_kd_06: 0.0
+  servo_kd_07: 0.0
+
+  # 右侧 servo kd (关节 10-17)
+  servo_kd_10: 0.0
+  servo_kd_11: 0.0
+  servo_kd_12: 0.0
+  servo_kd_13: 0.0
+  servo_kd_14: 0.0
+  servo_kd_15: 0.0
+  servo_kd_16: 0.0
+  servo_kd_17: 0.0
+
+  # 左侧 servo stiff (关节 0-7)
+  servo_stiff_00: 1.0
+  servo_stiff_01: 1.0
+  servo_stiff_02: 1.0
+  servo_stiff_03: 1.0
+  servo_stiff_04: 1.0
+  servo_stiff_05: 1.0
+  servo_stiff_06: 1.0
+  servo_stiff_07: 0.0
+
+  # 右侧 servo stiff (关节 10-17)
+  servo_stiff_10: 1.0
+  servo_stiff_11: 1.0
+  servo_stiff_12: 1.0
+  servo_stiff_13: 1.0
+  servo_stiff_14: 1.0
+  servo_stiff_15: 1.0
+  servo_stiff_16: 0.0
+  servo_stiff_17: 0.0
+
+#--------------------------------VMC param---------------------------------
+stand_param:
+  kp_pit: 40
+  ki_pit: 1
+  kd_pit: 0.15
+
+  kp_rol: 30
+  ki_rol: 1
+  kd_rol: 0.15
+
+  kp_yaw: 35
+  ki_yaw: 0.5
+  kd_yaw: 0.015
+  kff_dyaw: 0
+
+  kp_pos_x: 20
+  ki_pos_x: 0.5
+  kd_pos_x: 0.2
+
+  kp_pos_y: 20
+  ki_pos_y: 0.5
+  kd_pos_y: 0.2
+
+  kp_pos_z: 2500
+  ki_pos_z: 50
+  kd_pos_z: 100
+
+  ground_mu: 0.5
+
+
+selfright_param:
+  kp_rol: 60
+  ki_rol: 20
+  kd_rol: 1.5
+
+  kp_yaw: 0.8
+  kp_dyaw: 4
+  ki_dyaw: 0
+  kd_dyaw: 0.2
+  kff_dyaw: 1.7
+
+  kp_vel_x: 120
+  ki_vel_x: 50
+  kd_vel_x: 0.05
+
+  kp_pos_z: 1000
+  ki_pos_z: 50
+  kd_pos_z: 100
+
+  ground_mu: 0.5
+
+model_param:
+  model_num: 5
+  model1_path: 'Model/model1/policy_arm64_cpu.so'
+  model2_path: 'Model/model2/policy_arm64_cpu.so'
+  model3_path: 'Model/model3/policy_arm64_cpu.so'
+  model4_path: 'Model/model4/policy_arm64_cpu.so'
+  model5_path: 'Model/model5/policy_arm64_cpu.so'

@@ -1,0 +1,365 @@
+<!--
+  TinkerV4W (Tinker-SDU wheel / nano2.0 "lunshi") — 10 DOF 轮足仿真场景
+  源模型: source/tinkerv4w.zip → tinker_sdu_wheel/xmls/tinker_sdu_wheel.xml
+          (mjlab 训练模型, 无执行器 / 无地面, 执行器由 tinker_sdu_wheel_constants.py 在运行时注入)
+  本文件在其基础上补齐:
+    - 地面 + 光照 (仿真框架直接加载单文件场景)
+    - 8 个腿部 <motor> 力矩执行器 + 2 个驱动轮 <motor> 力矩执行器
+    - IMU 传感器名对齐 robot_config.h: imu_accel / angular-velocity / orientation
+
+  ⚠️ 驱动轮控制约定 (公共仿真代码 sim_control.cpp 未做改动):
+     left/right_leg_ankle_pitch_joint 是连续旋转关节 (limited="false"), 没有"绝对角度"概念,
+     因此仿真里对轮子槽位下发位置增益 (kp≠0) 会把它当成弹簧拉住、无法滚动。
+     正确的驱动方式是: 轮子槽位 kp=0 (或 stiff=0), 用 set_t 前馈力矩驱动轮子滚动,
+     XML 中 wheel_drive 的 joint damping 提供与"速度控制器 + 17 Nm 限幅"等效的反电动势式速度阻尼
+     (空载最高轮速 ≈ set_t / damping)。
+     param_motors.yaml 中把轮子槽位 motor_mode 标为 1 (速度模式) 只表达硬件语义,
+     仿真侧当前不消费 control_mode。
+
+  执行器声明顺序 = CAN 槽位顺序: 左腿 5 个 → 右腿 5 个 (can0=左腿, can1=右腿)
+-->
+<mujoco model="tinker_v4w">
+  <compiler angle="radian" meshdir="../meshes/" eulerseq="zyx" autolimits="true"/>
+
+  <option timestep="0.002" iterations="50" tolerance="1e-10"
+          solver="Newton" jacobian="dense" cone="elliptic" impratio="5" gravity="0 0 -9.81"/>
+
+  <size njmax="800" nconmax="200"/>
+
+  <visual>
+    <quality shadowsize="4096"/>
+    <map znear="0.05"/>
+  </visual>
+
+  <default>
+    <joint limited="true"/>
+    <geom condim="3" contype="1" conaffinity="15" solref="0.01 1" friction="0.6 0.1 0.1"/>
+    <default class="visual">
+      <geom type="mesh" material="visual" condim="1" contype="0" conaffinity="0" group="2"/>
+    </default>
+    <!-- 机身 / 小腿碰撞体 (mesh hull) -->
+    <default class="contact">
+      <geom group="3" rgba="0.42 0.56 0.14 0.3" condim="3" contype="1" conaffinity="1"
+            solref="0.01 1" solimp="0.9 0.95 0.001" friction="0.8 0.5 0.02"/>
+    </default>
+    <!-- 驱动轮: 解析圆柱给出精确的 0.075 m 滚动圆;
+         friction = (滚动方向, 侧向, 绕法向自转), 自转项极小 → 可靠双轮差速原地转向 -->
+    <default class="wheel_contact">
+      <geom group="3" rgba="0.42 0.56 0.14 0.3" type="cylinder" condim="3"
+            contype="1" conaffinity="1" friction="0.8 0.8 0.001"
+            solref="0.005 1" solimp="0.9 0.95 0.001" margin="0.003"/>
+    </default>
+    <!-- LZ_RS00: 髋偏航 (14 Nm) -->
+    <default class="RS00">
+      <joint damping="0.01" frictionloss="0.01" armature="0.001"/>
+    </default>
+    <!-- LZ_RS02: 髋横滚 / 髋俯仰 / 膝 (17 Nm) -->
+    <default class="RS02">
+      <joint damping="0.01" frictionloss="0.01" armature="4.2e-3"/>
+    </default>
+    <!-- 驱动轮 (LZ_RS02 电机, 连续关节): damping 充当速度阻尼, 见文件头约定 -->
+    <default class="wheel_drive">
+      <joint damping="0.05" frictionloss="0.02" armature="4.2e-3"/>
+    </default>
+    <site group="5" rgba="1 0 0 0.5"/>
+
+    <default class="terrain">
+      <!-- group=0: 与 floor 同级, 确保 viewer 默认显示
+           (查看器 geomgroup 默认只开启 0/1/2 组, 设为 3 会像碰撞体一样被隐藏) -->
+      <geom group="0" condim="3" contype="1" conaffinity="1"
+            friction="1.0 0.02 0.01"
+            solref="0.01 1" solimp="0.9 0.95 0.001"/>
+    </default>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance=".2"/>
+    <material name="visual" rgba="0.898039 0.917647 0.929412 1"/>
+
+    <!-- 测试地形材质 (与 TinkerV32 / Lingloong Parkour 同色系) -->
+    <material name="ramp_mat" rgba="0.84 0.68 0.23 1" specular="0.08"/>   <!-- 分离丘陵: 土黄 -->
+    <material name="wave_mat" rgba="0.95 0.79 0.33 1" specular="0.07"/>   <!-- 连续波浪: 浅黄 -->
+    <material name="climb_mat" rgba="0.55 0.74 0.48 1" specular="0.06"/>  <!-- 连续上坡: 绿 -->
+    <material name="stairs_mat" rgba="0.45 0.62 0.78 1" specular="0.06"/> <!-- 阶梯越障: 蓝灰 -->
+    <material name="rugged_mat" rgba="0.62 0.50 0.42 1" specular="0.05"/> <!-- 崎岖路面: 岩棕 -->
+
+    <mesh name="base_link" file="base_link.msh"/>
+    <mesh name="left_yaw_Link" file="left_yaw_Link.STL"/>
+    <mesh name="left_roll_Link" file="left_roll_Link.STL"/>
+    <mesh name="left_hip_pitch_Link" file="left_hip_pitch_Link.STL"/>
+    <mesh name="left_knee_Link" file="left_knee_Link.STL"/>
+    <mesh name="left_leg_pitch_Link" file="left_leg_pitch_Link.msh"/>
+    <mesh name="right_yaw_Link" file="right_yaw_Link.STL"/>
+    <mesh name="right_roll_Link" file="right_roll_Link.STL"/>
+    <mesh name="right_hip_pitch_Link" file="right_hip_pitch_Link.STL"/>
+    <mesh name="right_knee_Link" file="right_knee_Link.STL"/>
+    <mesh name="right_leg_pitch_Link" file="right_leg_pitch_Link.msh"/>
+  </asset>
+
+  <worldbody>
+    <!-- 地面 -->
+    <geom name="floor" pos="0 0 0" size="0 0 0.05" type="plane" material="grid" condim="3"
+          friction="0.8 0.5 0.02" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="-1 -1 1" dir="1 1 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="1 -1 1" dir="-1 1 -1"/>
+
+    <!-- ==================== 起伏测试地形 (机器人前方 +x) ==================== -->
+    <!-- 尺寸按 TinkerV4W 身材等比缩小 (身高 0.311m / 轮径 0.15m), 宽度统一 3.0m -->
+    <!-- 3 段渐进起伏丘陵: 坡度 10°, 峰高 3/5/7.5cm, 平顶 0.15/0.18/0.23m, 段间隔 0.20m -->
+    <body name="terrain_wave" childclass="terrain">
+      <geom name="wave1_ramp_up" type="box" pos="0.5455 0 -0.0441" size="0.0864 1.5 0.0600" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave1_flat" type="box" pos="0.6951 0 0.0150" size="0.0750 1.5 0.0150" material="ramp_mat"/>
+      <geom name="wave1_ramp_down" type="box" pos="0.8448 0 -0.0441" size="0.0864 1.5 0.0600" euler="0 0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave2_ramp_up" type="box" pos="1.2925 0 -0.0341" size="0.1440 1.5 0.0600" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave2_flat" type="box" pos="1.5138 0 0.0250" size="0.0900 1.5 0.0250" material="ramp_mat"/>
+      <geom name="wave2_ramp_down" type="box" pos="1.7352 0 -0.0341" size="0.1440 1.5 0.0600" euler="0 0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave3_ramp_up" type="box" pos="2.3105 0 -0.0216" size="0.2160 1.5 0.0600" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave3_flat" type="box" pos="2.6278 0 0.0375" size="0.1150 1.5 0.0375" material="ramp_mat"/>
+      <geom name="wave3_ramp_down" type="box" pos="2.9450 0 -0.0216" size="0.2160 1.5 0.0600" euler="0 0.1745329252 0" material="ramp_mat"/>
+    </body>
+
+    <!-- 5 个连续三角波首尾相接 (无平顶), 坡度 10°, 峰高 4/6/3/8/5cm, 段间隔 0.20m -->
+    <body name="terrain_cont" childclass="terrain">
+      <geom name="cont1_up" type="box" pos="3.4919 0 -0.0391" size="0.1152 1.5 0.0600" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont1_down" type="box" pos="3.6980 0 -0.0391" size="0.1152 1.5 0.0600" euler="0 0.1745329252 0" material="wave_mat"/>
+      <geom name="cont2_up" type="box" pos="4.0024 0 -0.0291" size="0.1728 1.5 0.0600" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont2_down" type="box" pos="4.3218 0 -0.0291" size="0.1728 1.5 0.0600" euler="0 0.1745329252 0" material="wave_mat"/>
+      <geom name="cont3_up" type="box" pos="4.5978 0 -0.0441" size="0.0864 1.5 0.0600" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont3_down" type="box" pos="4.7471 0 -0.0441" size="0.0864 1.5 0.0600" euler="0 0.1745329252 0" material="wave_mat"/>
+      <geom name="cont4_up" type="box" pos="5.0799 0 -0.0191" size="0.2304 1.5 0.0600" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont4_down" type="box" pos="5.5128 0 -0.0191" size="0.2304 1.5 0.0600" euler="0 0.1745329252 0" material="wave_mat"/>
+      <geom name="cont5_up" type="box" pos="5.9022 0 -0.0341" size="0.1440 1.5 0.0600" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont5_down" type="box" pos="6.1650 0 -0.0341" size="0.1440 1.5 0.0600" euler="0 0.1745329252 0" material="wave_mat"/>
+    </body>
+
+    <!-- 4 段渐进变陡上坡首尾相接 (8/10/12/14°), 每段水平 0.35m, 顶端 0.4m 平台, 累计升高 27.3cm -->
+    <body name="terrain_climb" childclass="terrain">
+      <geom name="climb1" type="box" pos="6.7005 0 -0.0348" size="0.1767 1.5 0.0600" euler="0 -0.1396263402 0" material="climb_mat"/>
+      <geom name="climb2" type="box" pos="7.0526 0 0.0210" size="0.1777 1.5 0.0600" euler="0 -0.1745329252 0" material="climb_mat"/>
+      <geom name="climb2_fill" type="box" pos="7.0422 0 0.0246" size="0.1750 1.5 0.0246" material="climb_mat"/>
+      <geom name="climb3" type="box" pos="7.4046 0 0.0894" size="0.1789 1.5 0.0600" euler="0 -0.2094395102 0" material="climb_mat"/>
+      <geom name="climb3_fill" type="box" pos="7.3922 0 0.0555" size="0.1750 1.5 0.0555" material="climb_mat"/>
+      <geom name="climb4" type="box" pos="7.7567 0 0.1707" size="0.1804 1.5 0.0600" euler="0 -0.2443460953 0" material="climb_mat"/>
+      <geom name="climb4_fill" type="box" pos="7.7422 0 0.0926" size="0.1750 1.5 0.0926" material="climb_mat"/>
+      <geom name="climb_landing" type="box" pos="8.1172 0 0.1363" size="0.2000 1.5 0.1363" material="climb_mat"/>
+    </body>
+
+    <!-- 阶梯越障: 3 级上行台阶 (2/3/4cm) - 顶部平台 0.35m - 3 级下行台阶 (4/3/2cm), 每级深 0.15m -->
+    <body name="terrain_stairs" childclass="terrain">
+      <geom name="stair_up1" type="box" pos="8.5922 0 0.0100" size="0.0750 1.5 0.0100" material="stairs_mat"/>
+      <geom name="stair_up2" type="box" pos="8.7422 0 0.0150" size="0.0750 1.5 0.0150" material="stairs_mat"/>
+      <geom name="stair_up3" type="box" pos="8.8922 0 0.0200" size="0.0750 1.5 0.0200" material="stairs_mat"/>
+      <geom name="stair_top" type="box" pos="9.1422 0 0.0200" size="0.1750 1.5 0.0200" material="stairs_mat"/>
+      <geom name="stair_down1" type="box" pos="9.3922 0 0.0200" size="0.0750 1.5 0.0200" material="stairs_mat"/>
+      <geom name="stair_down2" type="box" pos="9.5422 0 0.0150" size="0.0750 1.5 0.0150" material="stairs_mat"/>
+      <geom name="stair_down3" type="box" pos="9.6922 0 0.0100" size="0.0750 1.5 0.0100" material="stairs_mat"/>
+    </body>
+
+    <!-- 崎岖路面: 20 段随机升降平台 (高度 0~5.2cm, 每段升降 0.8/1.4/2.0cm) + 坡度随机 12°~25° 的短斜坡过渡, 另散布 30 块碎石 (2~5cm 高) -->
+    <body name="terrain_rugged" childclass="terrain">
+      <geom name="rugged1_ramp" type="box" pos="9.9720 0 -0.0890" size="0.0249 1.5 0.1000" euler="0 -0.2851675682 0" material="rugged_mat"/>
+      <geom name="rugged1_flat" type="box" pos="9.9970 0 0.0070" size="0.0293 1.5 0.0070" material="rugged_mat"/>
+      <geom name="rugged2_ramp" type="box" pos="10.0671 0 -0.0786" size="0.0155 1.5 0.1000" euler="0 -0.2606023917 0" material="rugged_mat"/>
+      <geom name="rugged2_flat" type="box" pos="10.0738 0 0.0110" size="0.0174 1.5 0.0110" material="rugged_mat"/>
+      <geom name="rugged3_ramp" type="box" pos="10.1448 0 -0.0648" size="0.0202 1.5 0.1000" euler="0 -0.3534236240 0" material="rugged_mat"/>
+      <geom name="rugged3_flat" type="box" pos="10.1991 0 0.0180" size="0.0700 1.5 0.0180" material="rugged_mat"/>
+      <geom name="rugged4_ramp" type="box" pos="10.2713 0 -0.0694" size="0.0335 1.5 0.1000" euler="0 0.3030394609 0" material="rugged_mat"/>
+      <geom name="rugged4_flat" type="box" pos="10.3701 0 0.0080" size="0.0371 1.5 0.0080" material="rugged_mat"/>
+      <geom name="rugged5_ramp" type="box" pos="10.4729 0 -0.0714" size="0.0442 1.5 0.1000" euler="0 -0.2282674587 0" material="rugged_mat"/>
+      <geom name="rugged5_fill" type="box" pos="10.4502 0 0.0080" size="0.0204 1.5 0.0080" material="rugged_mat"/>
+      <geom name="rugged5_flat" type="box" pos="10.5179 0 0.0180" size="0.0246 1.5 0.0180" material="rugged_mat"/>
+      <geom name="rugged6_ramp" type="box" pos="10.5318 0 -0.0646" size="0.0155 1.5 0.1000" euler="0 0.2606023917 0" material="rugged_mat"/>
+      <geom name="rugged6_flat" type="box" pos="10.5967 0 0.0140" size="0.0242 1.5 0.0140" material="rugged_mat"/>
+      <geom name="rugged7_ramp" type="box" pos="10.6827 0 -0.0574" size="0.0334 1.5 0.1000" euler="0 -0.3039208649 0" material="rugged_mat"/>
+      <geom name="rugged7_flat" type="box" pos="10.7283 0 0.0240" size="0.0437 1.5 0.0240" material="rugged_mat"/>
+      <geom name="rugged8_ramp" type="box" pos="10.7677 0 -0.0535" size="0.0182 1.5 0.1000" euler="0 0.2219081916 0" material="rugged_mat"/>
+      <geom name="rugged8_flat" type="box" pos="10.8284 0 0.0200" size="0.0209 1.5 0.0200" material="rugged_mat"/>
+      <geom name="rugged9_ramp" type="box" pos="10.8386 0 -0.0606" size="0.0155 1.5 0.1000" euler="0 0.2606023917 0" material="rugged_mat"/>
+      <geom name="rugged9_flat" type="box" pos="10.9199 0 0.0160" size="0.0405 1.5 0.0160" material="rugged_mat"/>
+      <geom name="rugged10_ramp" type="box" pos="10.9602 0 -0.0715" size="0.0268 1.5 0.1000" euler="0 0.2640345268 0" material="rugged_mat"/>
+      <geom name="rugged10_flat" type="box" pos="11.0847 0 0.0090" size="0.0725 1.5 0.0090" material="rugged_mat"/>
+      <geom name="rugged11_ramp" type="box" pos="11.2191 0 -0.0677" size="0.0344 1.5 0.1000" euler="0 -0.2948473247 0" material="rugged_mat"/>
+      <geom name="rugged11_flat" type="box" pos="11.2970 0 0.0190" size="0.0740 1.5 0.0190" material="rugged_mat"/>
+      <geom name="rugged12_ramp" type="box" pos="11.4232 0 -0.0520" size="0.0289 1.5 0.1000" euler="0 -0.2444199616 0" material="rugged_mat"/>
+      <geom name="rugged12_flat" type="box" pos="11.4844 0 0.0260" size="0.0573 1.5 0.0260" material="rugged_mat"/>
+      <geom name="rugged13_ramp" type="box" pos="11.5171 0 -0.0464" size="0.0173 1.5 0.1000" euler="0 0.4169641184 0" material="rugged_mat"/>
+      <geom name="rugged13_flat" type="box" pos="11.5887 0 0.0190" size="0.0153 1.5 0.0190" material="rugged_mat"/>
+      <geom name="rugged14_ramp" type="box" pos="11.5940 0 -0.0640" size="0.0224 1.5 0.1000" euler="0 0.3179356134 0" material="rugged_mat"/>
+      <geom name="rugged14_flat" type="box" pos="11.7086 0 0.0120" size="0.0621 1.5 0.0120" material="rugged_mat"/>
+      <geom name="rugged15_ramp" type="box" pos="11.7573 0 -0.0773" size="0.0211 1.5 0.1000" euler="0 0.3389483103 0" material="rugged_mat"/>
+      <geom name="rugged15_flat" type="box" pos="11.8726 0 0.0050" size="0.0621 1.5 0.0050" material="rugged_mat"/>
+      <geom name="rugged16_ramp" type="box" pos="11.9186 0 -0.0900" size="0.0160 1.5 0.1000" euler="0 0.3185029119 0" material="rugged_mat"/>
+      <geom name="rugged17_ramp" type="box" pos="12.1831 0 -0.0926" size="0.0155 1.5 0.1000" euler="0 -0.2606023917 0" material="rugged_mat"/>
+      <geom name="rugged17_flat" type="box" pos="12.2129 0 0.0040" size="0.0406 1.5 0.0040" material="rugged_mat"/>
+      <geom name="rugged18_ramp" type="box" pos="12.2480 0 -0.0934" size="0.0176 1.5 0.1000" euler="0 0.2288627900 0" material="rugged_mat"/>
+      <geom name="rugged19_ramp" type="box" pos="12.4104 0 -0.0857" size="0.0345 1.5 0.1000" euler="0 -0.2940308847 0" material="rugged_mat"/>
+      <geom name="rugged19_flat" type="box" pos="12.4727 0 0.0100" size="0.0582 1.5 0.0100" material="rugged_mat"/>
+      <geom name="rugged_end_ramp" type="box" pos="12.5188 0 -0.0828" size="0.0269 1.5 0.1000" euler="0 0.3805063771 0" material="rugged_mat"/>
+      <geom name="rugged_stone1" type="box" pos="11.7252 -0.3059 0.0455" size="0.0607 0.0698 0.0215" material="rugged_mat"/>
+      <geom name="rugged_stone2" type="box" pos="10.2580 0.8121 0.0538" size="0.0428 0.0617 0.0178" material="rugged_mat"/>
+      <geom name="rugged_stone3" type="box" pos="10.5153 -0.3806 0.0557" size="0.0768 0.0614 0.0197" material="rugged_mat"/>
+      <geom name="rugged_stone4" type="box" pos="10.2207 0.6516 0.0466" size="0.0375 0.0612 0.0106" material="rugged_mat"/>
+      <geom name="rugged_stone5" type="box" pos="12.0742 0.9749 0.0236" size="0.0512 0.0244 0.0236" material="rugged_mat"/>
+      <geom name="rugged_stone6" type="box" pos="11.9310 -0.9602 0.0210" size="0.0489 0.0294 0.0110" material="rugged_mat"/>
+      <geom name="rugged_stone7" type="box" pos="10.2260 0.5741 0.0515" size="0.0678 0.0647 0.0155" material="rugged_mat"/>
+      <geom name="rugged_stone8" type="box" pos="10.6103 1.0086 0.0423" size="0.0441 0.0526 0.0143" material="rugged_mat"/>
+      <geom name="rugged_stone9" type="box" pos="12.1620 -0.2721 0.0200" size="0.0470 0.0219 0.0148" material="rugged_mat"/>
+      <geom name="rugged_stone10" type="box" pos="12.4745 0.1956 0.0326" size="0.0364 0.0275 0.0126" material="rugged_mat"/>
+      <geom name="rugged_stone11" type="box" pos="10.1385 -0.0913 0.0497" size="0.0486 0.0325 0.0137" material="rugged_mat"/>
+      <geom name="rugged_stone12" type="box" pos="10.3504 -0.1144 0.0280" size="0.0620 0.0513 0.0120" material="rugged_mat"/>
+      <geom name="rugged_stone13" type="box" pos="11.3681 -1.1469 0.0599" size="0.0533 0.0351 0.0219" material="rugged_mat"/>
+      <geom name="rugged_stone14" type="box" pos="11.5342 -1.2944 0.0627" size="0.0557 0.0599 0.0107" material="rugged_mat"/>
+      <geom name="rugged_stone15" type="box" pos="11.8946 -0.8639 0.0214" size="0.0381 0.0324 0.0114" material="rugged_mat"/>
+      <geom name="rugged_stone16" type="box" pos="12.1388 -0.3823 0.0135" size="0.0562 0.0320 0.0135" material="rugged_mat"/>
+      <geom name="rugged_stone17" type="box" pos="11.2074 0.6457 0.0539" size="0.0482 0.0380 0.0206" material="rugged_mat"/>
+      <geom name="rugged_stone18" type="box" pos="10.4244 1.3002 0.0324" size="0.0598 0.0367 0.0124" material="rugged_mat"/>
+      <geom name="rugged_stone19" type="box" pos="12.4361 1.1391 0.0320" size="0.0306 0.0235 0.0120" material="rugged_mat"/>
+      <geom name="rugged_stone20" type="box" pos="12.1323 -0.3879 0.0113" size="0.0306 0.0597 0.0113" material="rugged_mat"/>
+      <geom name="rugged_stone21" type="box" pos="11.6970 1.2660 0.0462" size="0.0666 0.0659 0.0222" material="rugged_mat"/>
+      <geom name="rugged_stone22" type="box" pos="11.9001 -0.4129 0.0275" size="0.0595 0.0499 0.0175" material="rugged_mat"/>
+      <geom name="rugged_stone23" type="box" pos="12.4454 -0.5461 0.0344" size="0.0623 0.0253 0.0144" material="rugged_mat"/>
+      <geom name="rugged_stone24" type="box" pos="10.2963 -1.0958 0.0518" size="0.0710 0.0693 0.0243" material="rugged_mat"/>
+      <geom name="rugged_stone25" type="box" pos="10.4533 0.7849 0.0471" size="0.0669 0.0219 0.0204" material="rugged_mat"/>
+      <geom name="rugged_stone26" type="box" pos="10.4122 0.5915 0.0373" size="0.0521 0.0601 0.0201" material="rugged_mat"/>
+      <geom name="rugged_stone27" type="box" pos="12.3049 1.1821 0.0155" size="0.0380 0.0208 0.0155" material="rugged_mat"/>
+      <geom name="rugged_stone28" type="box" pos="11.9145 0.0700 0.0263" size="0.0755 0.0211 0.0163" material="rugged_mat"/>
+      <geom name="rugged_stone29" type="box" pos="10.2717 -1.0510 0.0485" size="0.0640 0.0298 0.0133" material="rugged_mat"/>
+      <geom name="rugged_stone30" type="box" pos="10.5130 0.4324 0.0576" size="0.0408 0.0660 0.0216" material="rugged_mat"/>
+    </body>
+
+    <!-- 地形总范围: x=0.45 ~ 12.58m, 宽 3.0m; 爬坡顶端 27.3cm, 台阶最高 4cm, 崎岖段最高 5.2cm, 合计 5 组 -->
+
+    <!-- 悬挂高度: SDU 站姿 (hip_pitch=-0.23, knee=0.3, hip_roll=∓0.05) 下轮接地点在基座下方 0.31091 m -->
+    <body name="base_link" pos="0 0 0.311" quat="1 0 0 0">
+      <joint name="floating_base_joint" type="free" limited="false" actuatorfrclimited="false"/>
+      <inertial pos="0.03342647 8.831e-05 0.13365642" mass="4.31865893"
+                fullinertia="0.03966791 0.0521766 0.03264 -1.53e-05 0.00219575 3.374e-05"/>
+      <geom name="base_link_visual" type="mesh" class="visual" mesh="base_link"/>
+      <geom name="base_link_collision" type="mesh" mesh="base_link" class="contact"/>
+      <site name="imu" size="0.01" pos="0.0 0 0.0"/>
+
+      <!-- Left Leg: hip_yaw → hip_roll → hip_pitch → knee_pitch → ankle_pitch(驱动轮) -->
+      <body name="left_leg_hip_yaw_link" pos="0.0028095 0.048024 0.1165">
+        <inertial pos="-0.01116877 9.8e-07 -0.05030097" mass="0.46564589"
+                  fullinertia="0.00038374 0.00028174 0.00023443 0 -5.67e-06 -5e-08"/>
+        <joint name="left_leg_hip_yaw_joint" pos="0 0 0" axis="0 0 1" range="-0.66 0.66" class="RS00"/>
+        <geom name="left_leg_hip_yaw_link_visual" type="mesh" class="visual" mesh="left_yaw_Link"/>
+
+        <body name="left_leg_hip_roll_link" pos="0.0115 0 -0.053">
+          <inertial pos="-0.00536692 0.02858889 0" mass="0.06035471"
+                    fullinertia="3.447e-05 1.975e-05 3.74e-05 1.001e-05 0 0"/>
+          <joint name="left_leg_hip_roll_joint" pos="0 0 0" axis="1 0 0" range="-0.57 0.57" class="RS02"/>
+          <geom name="left_leg_hip_roll_link_visual" type="mesh" class="visual" mesh="left_roll_Link"/>
+
+          <body name="left_leg_hip_pitch_link" pos="-0.0245 0.0505 0">
+            <inertial pos="7.559e-05 0.02543707 -0.07425778" mass="1.096725"
+                      fullinertia="0.0060116 0.00632145 0.00065858 -5.9e-07 -2.32e-06 1.807e-05"/>
+            <joint name="left_leg_hip_pitch_joint" pos="0 0 0" axis="0 1 0" range="-1.57 0.57" class="RS02"/>
+            <geom name="left_leg_hip_pitch_link_visual" type="mesh" class="visual" mesh="left_hip_pitch_Link"/>
+
+            <body name="left_leg_knee_pitch_link" pos="0 0 -0.15">
+              <inertial pos="1.102e-05 0.00333072 -0.11803553" mass="0.67385599"
+                        fullinertia="0.00213306 0.00230439 0.00038434 -7e-08 -3.74e-06 0.00016893"/>
+              <joint name="left_leg_knee_pitch_joint" pos="0 0 0" axis="0 1 0" range="-2 2" class="RS02"/>
+              <geom name="left_leg_knee_pitch_link_visual" type="mesh" class="visual" mesh="left_knee_Link"/>
+              <!-- 小腿碰撞体: mesh 包含轮子的非旋转轮毂, 会与轮碰撞体重叠, 注意胫-轮接触 -->
+              <geom name="left_knee_collision" type="mesh" mesh="left_knee_Link" class="contact"/>
+
+              <!-- 驱动轮: 唯一的不限幅连续关节, 轮轴沿 Y, 半径 0.075 m -->
+              <body name="left_leg_ankle_pitch_link" pos="0 0.0315 -0.15">
+                <inertial pos="6e-08 0.00999732 -2.2e-07" mass="0.76371186"
+                          fullinertia="0.00126563 0.00241162 0.00126563 0 0 0"/>
+                <joint name="left_leg_ankle_pitch_joint" pos="0 0 0" axis="0 1 0" limited="false"
+                       class="wheel_drive"/>
+                <geom name="left_leg_ankle_pitch_link_visual" type="mesh" class="visual" mesh="left_leg_pitch_Link"/>
+                <geom name="left_wheel_collision" size="0.075 0.0175" pos="0 0.0085 0"
+                      quat="0.7071067811865476 -0.7071067811865476 0 0" class="wheel_contact"/>
+                <site name="left_wheel_contact" size="0.01" pos="0 0.0085 -0.075"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- Right Leg -->
+      <body name="right_leg_hip_yaw_link" pos="0.0028095 -0.048024 0.1165">
+        <inertial pos="-0.01118658 4.778e-05 -0.05020421" mass="0.46774989"
+                  fullinertia="0.00038749 0.00028487 0.00023577 0 -5.92e-06 1e-08"/>
+        <joint name="right_leg_hip_yaw_joint" pos="0 0 0" axis="0 0 1" range="-0.66 0.66" class="RS00"/>
+        <geom name="right_leg_hip_yaw_link_visual" type="mesh" class="visual" mesh="right_yaw_Link"/>
+
+        <body name="right_leg_hip_roll_link" pos="0.0115 0 -0.053">
+          <inertial pos="-0.00536692 -0.02854113 0" mass="0.06035471"
+                    fullinertia="3.447e-05 1.975e-05 3.74e-05 -1.001e-05 0 0"/>
+          <joint name="right_leg_hip_roll_joint" pos="0 0 0" axis="1 0 0" range="-0.57 0.57" class="RS02"/>
+          <geom name="right_leg_hip_roll_link_visual" type="mesh" class="visual" mesh="right_roll_Link"/>
+
+          <body name="right_leg_hip_pitch_link" pos="-0.0245 -0.0505 0">
+            <inertial pos="7.558e-05 -0.02538974 -0.07425888" mass="1.09669794"
+                      fullinertia="0.00601154 0.00632136 0.00065854 5.9e-07 -2.32e-06 -1.805e-05"/>
+            <joint name="right_leg_hip_pitch_joint" pos="0 0 0" axis="0 1 0" range="-1.57 0.57" class="RS02"/>
+            <geom name="right_leg_hip_pitch_link_visual" type="mesh" class="visual" mesh="right_hip_pitch_Link"/>
+
+            <body name="right_leg_knee_pitch_link" pos="0 0 -0.15">
+              <inertial pos="1.12e-05 -0.00327886 -0.11806118" mass="0.6734903"
+                        fullinertia="0.00213204 0.0023032 0.00038412 7e-08 -3.74e-06 -0.00016906"/>
+              <joint name="right_leg_knee_pitch_joint" pos="0 0 0" axis="0 1 0" range="-2 2" class="RS02"/>
+              <geom name="right_leg_knee_pitch_link_visual" type="mesh" class="visual" mesh="right_knee_Link"/>
+              <geom name="right_knee_collision" type="mesh" mesh="right_knee_Link" class="contact"/>
+
+              <body name="right_leg_ankle_pitch_link" pos="0 -0.0315 -0.15">
+                <inertial pos="6e-08 -0.00999732 -2.2e-07" mass="0.76371186"
+                          fullinertia="0.00126563 0.00241162 0.00126563 0 0 0"/>
+                <joint name="right_leg_ankle_pitch_joint" pos="0 0 0" axis="0 1 0" limited="false"
+                       class="wheel_drive"/>
+                <geom name="right_leg_ankle_pitch_link_visual" type="mesh" class="visual" mesh="right_leg_pitch_Link"/>
+                <geom name="right_wheel_collision" size="0.075 0.0175" pos="0 -0.0085 0"
+                      quat="0.7071067811865476 -0.7071067811865476 0 0" class="wheel_contact"/>
+                <site name="right_wheel_contact" size="0.01" pos="0 -0.0085 -0.075"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <site name="base_link_site" pos="0 0 0" quat="1 0 0 0"/>
+      <camera name="front_camera" mode="track" fovy="90.0"
+              quat="4.329780281177467e-17 4.329780281177466e-17 0.7071067811865475 0.7071067811865476"
+              pos="0.0 2.0 0.5"/>
+      <camera name="side_camera" mode="track" fovy="90.0" quat="-0.5 -0.4999999999999999 0.5 0.5000000000000001"
+              pos="-2.0 0.0 0.5"/>
+    </body>
+  </worldbody>
+
+  <!-- 力矩执行器: ctrl = 直接力矩 (Nm), PD 由 sim_control.cpp 计算
+       轮子槽位必须 kp=0, 用 set_t 驱动 (见文件头约定)
+       顺序必须与 robot_config.h 一致: 左腿 (can0) 5 个 → 右腿 (can1) 5 个 -->
+  <actuator>
+    <!-- Left leg -->
+    <motor name="left_leg_hip_yaw_act"   joint="left_leg_hip_yaw_joint"   ctrlrange="-14 14" forcerange="-14 14"/>
+    <motor name="left_leg_hip_roll_act"  joint="left_leg_hip_roll_joint"  ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_leg_hip_pitch_act" joint="left_leg_hip_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_leg_knee_act"      joint="left_leg_knee_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="left_wheel_act"         joint="left_leg_ankle_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <!-- Right leg -->
+    <motor name="right_leg_hip_yaw_act"   joint="right_leg_hip_yaw_joint"   ctrlrange="-14 14" forcerange="-14 14"/>
+    <motor name="right_leg_hip_roll_act"  joint="right_leg_hip_roll_joint"  ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_leg_hip_pitch_act" joint="right_leg_hip_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_leg_knee_act"      joint="right_leg_knee_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+    <motor name="right_wheel_act"         joint="right_leg_ankle_pitch_joint" ctrlrange="-17 17" forcerange="-17 17"/>
+  </actuator>
+
+  <!-- Sensors: imu_accel / angular-velocity / orientation 名称由 robot_config.h 指定 -->
+  <sensor>
+    <framequat name="orientation" objtype="site" noise="0.001" objname="imu"/>
+    <gyro name="angular-velocity" site="imu" noise="0.005"/>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+  </sensor>
+</mujoco>

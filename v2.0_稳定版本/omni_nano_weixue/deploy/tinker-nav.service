@@ -1,0 +1,17 @@
+[Unit]
+Description=Tinker navigation
+After=tinker-hardware.service
+Requires=tinker-hardware.service
+
+[Service]
+Type=simple
+User=odroid
+WorkingDirectory=/home/odroid/yz_test_new
+# 等 hardware 把 CAN/电机/IMU 起好（和你手动 sleep 12 一致，可按需加大）
+ExecStartPre=/bin/sleep 12
+# 用登录 shell(-l) 复刻 odroid 手动登录环境(LANG/LD_LIBRARY_PATH 等)；exec 让程序成为主进程
+ExecStart=/bin/bash -lc 'cd /home/odroid/yz_test_new && exec ./navigation_1'
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

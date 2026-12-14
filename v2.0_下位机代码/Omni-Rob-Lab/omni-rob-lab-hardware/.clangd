@@ -1,0 +1,14 @@
+CompileFlags:
+  CompilationDatabase: build-clang
+  Add:
+    - --target=aarch64-linux-gnu
+    - --sysroot=build/sysroot
+    - -IC:/msys64/mingw64/include/c++/16.2.0
+    - -IC:/msys64/mingw64/include/c++/16.2.0/x86_64-w64-mingw32
+    - -Wno-error
+    - -Wno-unused-variable
+    - -Wno-unknown-pragmas
+Diagnostics:
+  Suppress:
+    - '*'
+  UnusedIncludes: None

@@ -1,0 +1,66 @@
+<mujoco model="smartloong">
+    <include file="scene.xml"/>
+    <include file="dependencies.xml"/>
+
+    <worldbody>
+		<include file="smartloong_o.xml" />
+    </worldbody>
+
+ 	<actuator>      
+		<motor name="left_hip_pitch_joint" joint="left_hip_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="left_hip_roll_joint" joint="left_hip_roll_joint" gear="1" ctrllimited="true" ctrlrange="-18 18"/>
+		<motor name="left_hip_yaw_joint" joint="left_hip_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-18 18"/>
+		<motor name="left_knee_joint" joint="left_knee_joint" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="left_foot_pitch_link" joint="left_foot_pitch_link" gear="1" ctrllimited="true" ctrlrange="-15 15"/>
+		<motor name="right_hip_pitch_joint" joint="right_hip_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="right_hip_roll_joint" joint="right_hip_roll_joint" gear="1" ctrllimited="true" ctrlrange="-18 18"/>
+		<motor name="right_hip_yaw_joint" joint="right_hip_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-18 18"/>
+		<motor name="right_knee_joint" joint="right_knee_joint" gear="1" ctrllimited="true" ctrlrange="-20 20"/>
+		<motor name="right_foot_pitch_joint" joint="right_foot_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-15 15"/>
+    </actuator>
+
+    <sensor>
+		<!--pos-->
+		<actuatorpos name='left_hip_pitch_joint_p'   actuator='left_hip_pitch_joint'  user='13'/>
+		<actuatorpos name='left_hip_roll_joint_p'  actuator='left_hip_roll_joint' user='13'/>
+		<actuatorpos name='left_hip_yaw_joint_p' actuator='left_hip_yaw_joint'user='13'/>
+		<actuatorpos name='left_knee_joint_p'  actuator='left_knee_joint' user='13'/>
+		<actuatorpos name='left_foot_pitch_link_p' actuator='left_foot_pitch_link'user='13'/>
+		<actuatorpos name='right_hip_pitch_joint_p'   actuator='right_hip_pitch_joint'  user='13'/>
+		<actuatorpos name='right_hip_roll_joint_p'  actuator='right_hip_roll_joint' user='13'/>
+		<actuatorpos name='right_hip_yaw_joint_p' actuator='right_hip_yaw_joint'user='13'/>
+		<actuatorpos name='right_knee_joint_p'  actuator='right_knee_joint' user='13'/>
+		<actuatorpos name='right_foot_pitch_joint_p' actuator='right_foot_pitch_joint'user='13'/>
+		
+		<!--vel-->
+		<actuatorvel name='left_hip_pitch_joint_v'   actuator='left_hip_pitch_joint'  user='13'/>
+		<actuatorvel name='left_hip_roll_joint_v'  actuator='left_hip_roll_joint' user='13'/>
+		<actuatorvel name='left_hip_yaw_joint_v' actuator='left_hip_yaw_joint'user='13'/>
+		<actuatorvel name='left_knee_joint_v'  actuator='left_knee_joint' user='13'/>
+		<actuatorvel name='left_foot_pitch_link_v' actuator='left_foot_pitch_link'user='13'/>
+		<actuatorvel name='right_hip_pitch_joint_v'   actuator='right_hip_pitch_joint'  user='13'/>
+		<actuatorvel name='right_hip_roll_joint_v'  actuator='right_hip_roll_joint' user='13'/>
+		<actuatorvel name='right_hip_yaw_joint_v' actuator='right_hip_yaw_joint'user='13'/>
+		<actuatorvel name='right_knee_joint_v'  actuator='right_knee_joint' user='13'/>
+		<actuatorvel name='right_foot_pitch_joint_v' actuator='right_foot_pitch_joint'user='13'/>
+		
+		<!--frc-->
+		<actuatorfrc name='left_hip_pitch_joint_f'   actuator='left_hip_pitch_joint'  user='13' noise='1e-3'/>
+		<actuatorfrc name='left_hip_roll_joint_f'  actuator='left_hip_roll_joint' user='13' noise='1e-3'/>
+		<actuatorfrc name='left_hip_yaw_joint_f' actuator='left_hip_yaw_joint'user='13' noise='1e-3'/>
+		<actuatorfrc name='left_knee_joint_f'  actuator='left_knee_joint' user='13' noise='1e-3'/>
+		<actuatorfrc name='left_foot_pitch_link_f' actuator='left_foot_pitch_link'user='13' noise='1e-3'/>
+		<actuatorfrc name='right_hip_pitch_joint_f'   actuator='right_hip_pitch_joint'  user='13' noise='1e-3'/>
+		<actuatorfrc name='right_hip_roll_joint_f'  actuator='right_hip_roll_joint' user='13' noise='1e-3'/>
+		<actuatorfrc name='right_hip_yaw_joint_f' actuator='right_hip_yaw_joint'user='13' noise='1e-3'/>
+		<actuatorfrc name='right_knee_joint_f'  actuator='right_knee_joint' user='13' noise='1e-3'/>
+		<actuatorfrc name='right_foot_pitch_joint_f' actuator='right_foot_pitch_joint'user='13' noise='1e-3'/>
+
+        <framequat     name='orientation' objtype='site' noise='0.001' objname='imu'/>
+        <framepos      name='position' objtype='site' noise='0.001' objname='imu'/>
+        <gyro          name='angular-velocity'    site='imu' noise='0.005' cutoff='34.9'/>
+        <velocimeter   name='linear-velocity'     site='imu' noise='0.001' cutoff='30'/>
+        <accelerometer name='linear-acceleration' site='imu' noise='0.005' cutoff='157'/>
+        <magnetometer  name='magnetometer'        site='imu'/>
+    </sensor>
+</mujoco>

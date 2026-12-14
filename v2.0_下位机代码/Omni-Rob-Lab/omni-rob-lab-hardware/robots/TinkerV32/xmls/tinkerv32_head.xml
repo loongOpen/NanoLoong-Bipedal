@@ -1,0 +1,279 @@
+<!--
+  TinkerV32_HEAD - V32 with fixed head mass (1.1kg) above base_link.
+  Based on TinkerV32 (tinyRobo6), adds a rigid head body for training.
+
+  本项目用途: MuJoCo 仿真 (hardware_task 仿真模式)
+  - meshdir 指向 ../meshes/ (本仓库内的 STL 资源)
+  - 已添加地面/光照、前方起伏/连续波浪/连续上坡测试地形与 12 个力矩执行器 (ctrl = 直接力矩, PD 由 motor_chassis 提供)
+-->
+<mujoco model="tinkerv32_head">
+  <compiler angle="radian" meshdir="../meshes/" autolimits="true"/>
+
+  <!-- Default contact settings: higher friction prevents slipping, softer solref reduces sinking. -->
+  <option timestep="0.002" impratio="5"/>
+
+  <default>
+    <default class="tinkerv32_head">
+      <joint damping="0.04" frictionloss="0.05" armature="0.005"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom group="3" type="capsule" rgba="0.2 0.6 0.2 0.3" contype="1" conaffinity="1"
+          condim="3" friction="1.5 0.02 0.01"
+          solref="0.01 1" solimp="0.9 0.95 0.001"/>
+        <default class="foot_capsule">
+          <geom type="capsule" size="0.01"/>
+        </default>
+      </default>
+      <site group="5" rgba="1 0 0 1"/>
+    </default>
+
+    <default class="terrain">
+      <!-- group=0: 与 floor 同级, 确保 viewer 默认显示
+           (MuJoCo 查看器 geomgroup 默认只开启 0/1/2 组,
+            若设为 3 会像碰撞体一样被隐藏, 导致"看不到地形") -->
+      <geom group="0" condim="3" contype="1" conaffinity="1"
+        friction="1.0 0.02 0.01"
+        solref="0.01 1" solimp="0.9 0.95 0.001"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="purple" rgba="0.506 0.271 1 1"/>
+    <material name="white" rgba="1 1 1 1"/>
+    <material name="silver" rgba="0.898 0.918 0.929 1"/>
+    <material name="blue" rgba="0.792 0.820 0.933 1"/>
+
+    <mesh name="base_link" file="base_link.STL"/>
+    <mesh name="L0_Link" file="L0_Link.STL"/>
+    <mesh name="L1_Link" file="L1_Link.STL"/>
+    <mesh name="L2_Link" file="L2_Link.STL"/>
+    <mesh name="L3_Link" file="L3_Link.STL"/>
+    <mesh name="L4_Link" file="L4_Link.STL"/>
+    <mesh name="L5_Link" file="L5_Link.STL"/>
+    <mesh name="R0_Link" file="R0_Link.STL"/>
+    <mesh name="R1_Link" file="R1_Link.STL"/>
+    <mesh name="R2_Link" file="R2_Link.STL"/>
+    <mesh name="R3_Link" file="R3_Link.STL"/>
+    <mesh name="R4_Link" file="R4_Link.STL"/>
+    <mesh name="R5_Link" file="R5_Link.STL"/>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0.1 0.2 0.3" rgb2="0.2 0.3 0.4"/>
+    <material name="grid" texture="grid" reflectance="0.1" texrepeat="1 1" texuniform="true"/>
+    <!-- 起伏测试地形材质 (与 RLBOYV2/Lingloong Parkour 地形同色系) -->
+    <material name="ramp_mat" rgba="0.84 0.68 0.23 1" specular="0.08"/>
+    <!-- 连续波浪地形材质 (浅黄, 与分离丘陵在视觉上区分) -->
+    <material name="wave_mat" rgba="0.95 0.79 0.33 1" specular="0.07"/>
+    <!-- 连续上坡地形材质 (绿色, 与丘陵/波浪在视觉上区分) -->
+    <material name="climb_mat" rgba="0.55 0.74 0.48 1" specular="0.06"/>
+  </asset>
+
+  <sensor>
+    <framequat name="orientation" objtype="site" noise="0.001" objname="imu"/>
+    <gyro name="angular-velocity" site="imu" noise="0.005"/>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+  </sensor>
+
+  <worldbody>
+    <light directional="true" diffuse="0.6 0.6 0.6" pos="0 0 3" dir="0 0 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="-1 -1 1" dir="1 1 -1"/>
+    <light directional="true" diffuse="0.3 0.3 0.3" pos="1 -1 1" dir="-1 1 -1"/>
+    <geom name="floor" size="0 0 0.05" type="plane" material="grid" condim="3" contype="1" conaffinity="1" friction="1.0 0.02 0.01"/>
+
+    <!-- ==================== 起伏测试地形 (机器人前方 +x) ==================== -->
+    <!-- 3 段渐进起伏丘陵: 坡度 10°, 峰高 4/7/10cm, 宽 3.0m, 平顶 0.2/0.24/0.3m
+         范围 x=0.55~4.17m, 每段由 上坡-平顶-下坡 组成, 供行走越障测试 -->
+    <body name="terrain_wave" childclass="terrain">
+      <geom name="wave1_ramp_up" type="box" pos="0.6738 0 -0.0391" size="0.1152 1.5 0.06" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave1_flat" type="box" pos="0.8769 0 0.0200" size="0.1000 1.5 0.0200" material="ramp_mat"/>
+      <geom name="wave1_ramp_down" type="box" pos="1.0799 0 -0.0391" size="0.1152 1.5 0.06" euler="0 0.1745329252 0" material="ramp_mat"/>
+
+      <geom name="wave2_ramp_up" type="box" pos="1.6626 0 -0.0241" size="0.2016 1.5 0.06" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave2_flat" type="box" pos="1.9707 0 0.0350" size="0.1200 1.5 0.0350" material="ramp_mat"/>
+      <geom name="wave2_ramp_down" type="box" pos="2.2788 0 -0.0241" size="0.2016 1.5 0.06" euler="0 0.1745329252 0" material="ramp_mat"/>
+
+      <geom name="wave3_ramp_up" type="box" pos="3.0317 0 -0.0091" size="0.2879 1.5 0.06" euler="0 -0.1745329252 0" material="ramp_mat"/>
+      <geom name="wave3_flat" type="box" pos="3.4548 0 0.0500" size="0.1500 1.5 0.0500" material="ramp_mat"/>
+      <geom name="wave3_ramp_down" type="box" pos="3.8780 0 -0.0091" size="0.2879 1.5 0.06" euler="0 0.1745329252 0" material="ramp_mat"/>
+    </body>
+
+    <!-- ==================== 连续波浪地形 (机器人前方 +x) ==================== -->
+    <!-- 5 个三角波浪首尾相接 (无平顶, 谷底直接衔接下一坡): 坡度 10°, 峰高 6/9/4/11/7cm
+         宽 3.0m, 范围 x=4.42~8.62m, 模拟连续起伏路面 -->
+    <body name="terrain_cont" childclass="terrain">
+      <geom name="cont1_up" type="box" pos="4.6025 0 -0.0291" size="0.1728 1.5 0.06" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont1_down" type="box" pos="4.9219 0 -0.0291" size="0.1728 1.5 0.06" euler="0 0.1745329252 0" material="wave_mat"/>
+
+      <geom name="cont2_up" type="box" pos="5.3681 0 -0.0141" size="0.2591 1.5 0.06" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont2_down" type="box" pos="5.8577 0 -0.0141" size="0.2591 1.5 0.06" euler="0 0.1745329252 0" material="wave_mat"/>
+
+      <geom name="cont3_up" type="box" pos="6.2472 0 -0.0391" size="0.1152 1.5 0.06" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont3_down" type="box" pos="6.4532 0 -0.0391" size="0.1152 1.5 0.06" euler="0 0.1745329252 0" material="wave_mat"/>
+
+      <geom name="cont4_up" type="box" pos="6.8994 0 -0.0041" size="0.3167 1.5 0.06" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont4_down" type="box" pos="7.5024 0 -0.0041" size="0.3167 1.5 0.06" euler="0 0.1745329252 0" material="wave_mat"/>
+
+      <geom name="cont5_up" type="box" pos="8.0336 0 -0.0241" size="0.2016 1.5 0.06" euler="0 -0.1745329252 0" material="wave_mat"/>
+      <geom name="cont5_down" type="box" pos="8.4098 0 -0.0241" size="0.2016 1.5 0.06" euler="0 0.1745329252 0" material="wave_mat"/>
+    </body>
+
+    <!-- ==================== 连续上坡地形 (机器人前方 +x) ==================== -->
+    <!-- 4 段渐进变陡上坡首尾相接 (无平顶, 坡度 10/12/14/16°), 每段水平 0.55m,
+         累计升高 50.9cm, 顶端 0.5m 平台收尾, 宽 3.0m, 范围 x=8.87~11.57m
+         供连续爬坡能力测试 -->
+    <body name="terrain_climb" childclass="terrain">
+      <geom name="climb1" type="box" pos="9.1554 0 -0.0106" size="0.2792 1.5 0.06" euler="0 -0.1745329252 0" material="climb_mat"/>
+      <geom name="climb2" type="box" pos="9.7075 0 0.0967" size="0.2811 1.5 0.06" euler="0 -0.2094395102 0" material="climb_mat"/>
+      <geom name="climb3" type="box" pos="10.2764 0 0.1563" size="0.2834 1.5 0.13" euler="0 -0.2443460953 0" material="climb_mat"/>
+      <geom name="climb4" type="box" pos="10.8501 0 0.2376" size="0.2861 1.5 0.20" euler="0 -0.2792526803 0" material="climb_mat"/>
+      <geom name="climb_landing" type="box" pos="11.3200 0 0.2544" size="0.2500 1.5 0.2544" material="climb_mat"/>
+    </body>
+
+    <body name="base_link" pos="0 0 0.37" childclass="tinkerv32_head">
+      <freejoint name="trunk_freejoint"/>
+      <inertial pos="0.00189238 0.00204685 -0.0387651" mass="4.727"
+        fullinertia="0.002756 0.003907 0.004659 3.111e-06 4.136e-06 -1.378e-06"/>
+      <site name="imu" size="0.01" pos="0 0 0"/>
+
+      <!-- Visual geom for base -->
+      <geom class="visual" material="purple" mesh="base_link"/>
+      <!-- Collision geom for base -->
+      <geom name="base_collision" class="collision" type="sphere" size="0.06" pos="0 0 -0.04"/>
+      <!-- Additional box collision from URDF -->
+      <geom name="base_box_collision" class="collision" type="box" size="0.09 0.07 0.05"/>
+
+      <!-- ======================== LEFT LEG ======================== -->
+      <body name="L0_Link" pos="-0.00044282 0.0659301 -0.0855">
+        <inertial pos="-0.0619518 -2.19821e-05 -0.048993" mass="0.454957"
+          fullinertia="0.000253569 0.000237214 0.000231379 -1.91493e-09 -3.07967e-05 -2.12931e-08"/>
+        <joint name="J_L0" axis="0 0 -1" range="-0.57 0.57"/>
+        <geom class="visual" material="white" mesh="L0_Link"/>
+        <geom name="L0_collision" class="collision" size="0.03" fromto="0 0 0 -0.05 0 -0.05"/>
+
+        <body name="L1_Link" pos="-0.0532097 0 -0.0605869" quat="0.99999 0 0 -0.00436331">
+          <inertial pos="0.0508148 -0.00678306 6.43443e-05" mass="0.610792"
+            fullinertia="0.000408633 0.000694595 0.000399446 1.76565e-06 -1.85125e-08 7.50404e-07"/>
+          <joint name="J_L1" axis="-0.999962 -0.00872654 0" range="-0.57 0.57"/>
+          <geom class="visual" material="silver" mesh="L1_Link"/>
+          <geom name="L1_collision" class="collision" size="0.03" fromto="0 0 0 0.05 0 0"/>
+
+          <body name="L2_Link" pos="0.0533426 0.00870958 0" quat="0.99999 0 0 0.00436331">
+            <inertial pos="2.01230e-05 0.00599950 -0.0393894" mass="0.139962"
+              fullinertia="0.000242871 0.000299763 5.87757e-05 1.30265e-10 3.26116e-08 6.46115e-07"/>
+            <joint name="J_L2" axis="0 -1 0" range="-0.1 1.57"/>
+            <geom class="visual" material="white" mesh="L2_Link"/>
+
+            <body name="L3_Link" pos="0 0.012 -0.08">
+              <inertial pos="3.84811e-05 0.00965784 -0.0144259" mass="0.713625"
+                fullinertia="0.000440245 0.000748007 0.000441392 -6.53311e-07 1.41299e-07 -8.44479e-06"/>
+              <joint name="J_L3" axis="0 1 0" range="-1.8 1.8"/>
+              <geom class="visual" material="blue" mesh="L3_Link"/>
+              <geom name="L3_collision" class="collision" size="0.035" fromto="0 0 0 0 0.01 -0.08"/>
+              <!-- Additional box collision from URDF -->
+              <geom name="L3_box_collision" class="collision" type="box" size="0.04 0.02 0.05" pos="0 0.01 -0.02"/>
+
+              <body name="L4_Link" pos="0 0.014 -0.08" quat="1 0 -3.664e-05 0">
+                <inertial pos="0.00967902 -0.0277739 -0.0521963" mass="0.146471"
+                  fullinertia="7.93300e-05 6.11617e-05 4.64902e-05 -2.69906e-06 -3.18225e-06 -6.56645e-06"/>
+                <joint name="J_L4" axis="0 -1 0" range="-1.8 1.8"/>
+                <geom class="visual" material="blue" mesh="L4_Link"/>
+                <geom name="L4_collision" class="collision" size="0.025" fromto="0 0 0 -0.02 -0.03 -0.06"/>
+
+                <body name="L5_Link_ankel" pos="-0.0256023 -0.0331013 -0.0583058">
+                  <inertial pos="0.0239974 -2.55294e-09 -0.0385104" mass="0.235278"
+                    fullinertia="0.000117327 0.000368496 0.000466904 -1.00250e-11 2.23071e-06 1.26122e-11"/>
+                  <joint name="J_L5" axis="1 0 0" range="-1 1"/>
+                  <geom class="visual" material="blue" mesh="L5_Link"/>
+                  <!-- Foot collision -->
+                  <geom name="left_foot_collision" class="collision" type="mesh" mesh="L5_Link"/>
+                  <!-- Foot site for contact tracking -->
+                  <site name="left_foot" pos="0.025 -0.005 -0.04"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ======================== RIGHT LEG ======================== -->
+      <body name="R0_Link" pos="-0.00044282 -0.0640699 -0.0855">
+        <inertial pos="-0.0619518 -2.19821e-05 -0.048993" mass="0.454957"
+          fullinertia="0.000253569 0.000237214 0.000231379 -1.91493e-09 -3.07967e-05 -2.12931e-08"/>
+        <joint name="J_R0" axis="0 0 -1" range="-0.57 0.57"/>
+        <geom class="visual" material="white" mesh="R0_Link"/>
+        <geom name="R0_collision" class="collision" size="0.03" fromto="0 0 0 -0.05 0 -0.05"/>
+
+        <body name="R1_Link" pos="-0.0522097 0 -0.0605869">
+          <inertial pos="0.0497537 0.00722623 -6.43443e-05" mass="0.610792"
+            fullinertia="0.000408685 0.000694542 0.000399446 -4.26075e-06 1.19633e-08 7.50537e-07"/>
+          <joint name="J_R1" axis="-1 0 0" range="-0.57 0.57"/>
+          <geom class="visual" material="silver" mesh="R1_Link"/>
+          <geom name="R1_collision" class="collision" size="0.03" fromto="0 0 0 0.05 0 0"/>
+
+          <body name="R2_Link" pos="0.0524165 -0.00924375 0">
+            <inertial pos="-2.01230e-05 -0.00499950 -0.0393894" mass="0.139962"
+              fullinertia="0.000242871 0.000299763 5.87757e-05 1.30265e-10 -3.26116e-08 -6.46115e-07"/>
+            <joint name="J_R2" axis="0 1 0" range="-1.57 0.1"/>
+            <geom class="visual" material="white" mesh="R2_Link"/>
+
+            <body name="R3_Link" pos="0 -0.01 -0.08">
+              <inertial pos="3.63937e-05 -0.0106578 -0.0143783" mass="0.713624"
+                fullinertia="0.000440247 0.000748007 0.000441390 6.55175e-07 -1.29390e-07 9.28715e-06"/>
+              <joint name="J_R3" axis="0 -1 0" range="-1.8 1.8"/>
+              <geom class="visual" material="blue" mesh="R3_Link"/>
+              <geom name="R3_collision" class="collision" size="0.035" fromto="0 0 0 0 -0.01 -0.08"/>
+              <!-- Additional box collision from URDF -->
+              <geom name="R3_box_collision" class="collision" type="box" size="0.04 0.02 0.05" pos="0 -0.01 -0.02"/>
+
+              <body name="R4_Link" pos="0 -0.015 -0.08">
+                <inertial pos="-0.00967902 0.0277739 -0.0521964" mass="0.146471"
+                  fullinertia="7.93300e-05 6.11618e-05 4.64901e-05 -2.69906e-06 3.18226e-06 6.56636e-06"/>
+                <joint name="J_R4" axis="0 1 0" range="-1.8 1.8"/>
+                <geom class="visual" material="blue" mesh="R4_Link"/>
+                <geom name="R4_collision" class="collision" size="0.025" fromto="0 0 0 0.02 0.03 -0.06"/>
+
+                <body name="R5_Link_ankel" pos="0.0276023 0.0331013 -0.0583058">
+                  <inertial pos="-0.0259974 2.55584e-09 -0.0385104" mass="0.235278"
+                    fullinertia="0.000117327 0.000368496 0.000466904 -1.00247e-11 -2.23071e-06 -1.26071e-11"/>
+                  <joint name="J_R5" axis="-1 0 0" range="-1 1"/>
+                  <geom class="visual" material="blue" mesh="R5_Link"/>
+                  <!-- Foot collision -->
+                  <geom name="right_foot_collision" class="collision" type="mesh" mesh="R5_Link"/>
+                  <!-- Foot site for contact tracking -->
+                  <site name="right_foot" pos="-0.025 0.005 -0.04"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <!-- Head (fixed, 1.3kg hollow sphere: Ø29cm, 1cm thick shell, 1cm below base) -->
+      <body name="head_link" pos="0 0 -0.01" quat="1 0 0 0">
+        <inertial pos="0 0 0.145" quat="1 0 0 0"
+                  mass="1.3" diaginertia="0.0444 0.0444 0.0170"/>
+        <geom type="sphere" size="0.145" pos="0 0 0.145"
+              rgba="0.6 0.6 0.8 0.6" group="2" contype="0" conaffinity="0"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Torque actuators: ctrl = direct torque (Nm), PD from motor_chassis -->
+  <actuator>
+    <motor name="J_L0_act" joint="J_L0" forcerange="-12 12"/>
+    <motor name="J_L1_act" joint="J_L1" forcerange="-12 12"/>
+    <motor name="J_L2_act" joint="J_L2" forcerange="-21 21"/>
+    <motor name="J_L3_act" joint="J_L3" forcerange="-21 21"/>
+    <motor name="J_L4_act" joint="J_L4" forcerange="-8 8"/>
+    <motor name="J_L5_act" joint="J_L5" forcerange="-8 8"/>
+    <motor name="J_R0_act" joint="J_R0" forcerange="-12 12"/>
+    <motor name="J_R1_act" joint="J_R1" forcerange="-12 12"/>
+    <motor name="J_R2_act" joint="J_R2" forcerange="-21 21"/>
+    <motor name="J_R3_act" joint="J_R3" forcerange="-21 21"/>
+    <motor name="J_R4_act" joint="J_R4" forcerange="-8 8"/>
+    <motor name="J_R5_act" joint="J_R5" forcerange="-8 8"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,41 @@
+# param_motors.yaml — 仿真模式 stub
+# can0/can1 为左右腿 (5个关节), can2/can3 未使用
+# 电机型号: 0=AK80_6, 1=AK80_9, 2=AK10_9, 3=AK80_8, 10=DM_3508, 11=DM_J4310, 12=DM_J4340,
+#          13=DM_6006, 14=DM_6248P, 15=DM_8006, 20=EC_10020_12, 21=EC_10020_24, 22=EC_6408,
+#          23=EC_8112, 24=EC_8116, 30=LZ_RS00, 31=LZ_RS01, 32=LZ_RS02, 33=LZ_RS06, 34=LZ_EL05,
+#          40=WEITAI, 50=AGICAP, 51=GRIPPER_RS485, 60=LINK_HAND, 70=FT_SERVO
+
+system:
+  fast_reset: 0
+
+can0:  # 左腿
+  motor_types: [11, 11, 11, 11, 11, 0, 0, 0]
+  motor_qflag: [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_mTau:  [1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0]
+  motor_q_off: [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_cal:   [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_mode:  [ 0,  0,  0,  0,  0,  0, 0, 0]
+
+can1:  # 右腿
+  motor_types: [11, 11, 11, 11, 11, 0, 0, 0]
+  motor_qflag: [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_mTau:  [1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0]
+  motor_q_off: [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_cal:   [ 0,  0,  0,  0,  0, 0, 0, 0]
+  motor_mode:  [ 0,  0,  0,  0,  0,  0, 0, 0]
+
+can2:  # 预留
+  motor_types: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_qflag: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_mTau:  [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_q_off: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_cal:   [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_mode:  [ 0,  0,  0,  0,  0,  0, 0, 0]
+
+can3:  # 预留
+  motor_types: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_qflag: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_mTau:  [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_q_off: [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_cal:   [0, 0, 0, 0, 0, 0, 0, 0]
+  motor_mode:  [ 0,  0,  0,  0,  0,  0, 0, 0]
